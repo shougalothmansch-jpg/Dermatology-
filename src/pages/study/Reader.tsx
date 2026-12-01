@@ -217,7 +217,7 @@ export default function Reader() {
       </div>
 
       {selection.length >= 8 && mode === 'text' && (
-        <div className="no-print fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-6">
+        <div className="no-print fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom)+var(--badge-h))] z-40 flex justify-center px-4 md:bottom-[calc(1.5rem+var(--badge-h))]">
           <div className="flex max-w-xl items-center gap-2 rounded-xl bg-slate-900 p-2 pl-3 text-sm text-white shadow-lg dark:bg-slate-100 dark:text-slate-900">
             <span className="line-clamp-1 min-w-0 flex-1 italic opacity-80">“{selection}”</span>
             <button className="btn-sm rounded-lg bg-white/15 px-2 py-1 dark:bg-slate-900/10" onClick={async () => toast((await copyText(selection)) ? 'Copied' : 'Copy failed')}>Copy</button>

@@ -63,7 +63,7 @@ export default function Layout() {
         </button>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10 lg:px-10">
+      <main className="min-w-0 flex-1 px-4 pb-[calc(6rem+var(--badge-h))] pt-5 sm:px-6 md:pb-[calc(2.5rem+var(--badge-h))] lg:px-10">
         <div className="mx-auto max-w-6xl">
           <SafariNotice />
           <Outlet />
@@ -71,7 +71,7 @@ export default function Layout() {
       </main>
 
       {/* Bottom nav (mobile) */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900 md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-[var(--badge-h)] z-30 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900 md:hidden">
         {NAV.map((n) => (
           <NavLink
             key={n.to}

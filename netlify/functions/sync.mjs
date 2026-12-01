@@ -12,6 +12,7 @@
  *   <vault>/d/snap/<id>/<part>       an encrypted full snapshot, in parts
  *   <vault>/d/snap/<id>/done         marks a complete snapshot
  */
+import { createHash } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 
 export const config = { path: '/api/sync' };
@@ -25,9 +26,9 @@ const SNAP_ID = /^\d{13}-[a-z0-9]{6}$/;
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
+// node:crypto works on every Netlify Node runtime (the global `crypto` is missing on older ones)
 async function sha256(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return createHash('sha256').update(text).digest('hex');
 }
 
 const stamp = () => `${String(Date.now()).padStart(13, '0')}-${Math.random().toString(36).slice(2, 8).padEnd(6, '0')}`;
@@ -115,6 +116,7 @@ export default async (req) => {
     return await handle(req, getStore({ name: 'derm-sync', consistency: 'strong' }));
   } catch (e) {
     console.error(e);
-    return json({ error: 'server' }, 500);
+    // error class + message only (never request data), to diagnose setup problems
+    return json({ error: 'server', detail: `${e?.name ?? 'Error'}: ${String(e?.message ?? e).slice(0, 300)}` }, 500);
   }
 };
