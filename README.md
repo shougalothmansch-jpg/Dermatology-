@@ -42,6 +42,12 @@ Good to know on iPhone:
 
 One-time setup (already done if the link works): in the GitHub repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
+## Comment to Claude
+
+The **💬** button on every page lets you tap any part of the app and describe a change. The comment goes to the Netlify function `netlify/functions/feedback.mjs`, which saves it and posts it to the inbox pull request (#4) on GitHub. Claude Code watches that pull request and applies the change.
+
+To connect a device, go to **Settings → Comment to Claude** and enter the connection code. On the first device, also paste a fine-grained GitHub token that can only access this repository, with **Pull requests** and **Issues** set to read/write. The token is stored on the Netlify site, not in the app. The code and other settings are Netlify environment variables: `FEEDBACK_CODE`, `FEEDBACK_ADMIN`, `FEEDBACK_REPO` and `FEEDBACK_PR`.
+
 ## Publishing updates (Netlify)
 
 The app is hosted at **https://zippy-malasada-7512e5.netlify.app**. `scripts/deploy-netlify.sh` builds the app and uploads it to that Netlify site. It needs a Netlify personal access token: in a Claude Code cloud session the network proxy supplies it, and elsewhere you set `NETLIFY_AUTH_TOKEN`. The GitHub Pages workflow in `.github/workflows/` is still there for when GitHub hosting is available again.

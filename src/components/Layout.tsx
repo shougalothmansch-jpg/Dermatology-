@@ -3,6 +3,7 @@ import { useTheme } from '../lib/settings';
 import { cx } from '../lib/utils';
 import { ToastHost } from './Toast';
 import SafariNotice from './SafariNotice';
+import CommentTool from './CommentTool';
 
 const LOGO = `${import.meta.env.BASE_URL}favicon.svg`;
 
@@ -86,6 +87,7 @@ export default function Layout() {
           </NavLink>
         ))}
       </nav>
+      <CommentTool />
       <ToastHost />
     </div>
   );
