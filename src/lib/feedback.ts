@@ -11,6 +11,7 @@ export interface FeedbackComment {
   element: { kind: string; label: string; context: string; path: string } | null;
   status: 'sent' | 'working' | 'done' | 'declined';
   reply?: string;
+  updatedAt?: string;
   deliveryError?: string;
 }
 
@@ -112,4 +113,27 @@ export function deviceName(): string {
   const dev = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1) ? 'iPad' : /Macintosh/.test(ua) ? 'Mac' : /Android/.test(ua) ? 'Android' : 'computer';
   const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
   return `${dev} (${standalone ? 'Home Screen app' : 'browser'})`;
+}
+
+// ---------------------------------------------------------------------------
+// unread replies (shown as a number on the 💬 button)
+// ---------------------------------------------------------------------------
+
+const SEEN_KEY = 'dermpath.commentRepliesSeen';
+export function markRepliesSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, new Date().toISOString());
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new CustomEvent('dermpath-comments-seen'));
+}
+export function unreadReplies(items: FeedbackComment[]): number {
+  let seen = '';
+  try {
+    seen = localStorage.getItem(SEEN_KEY) ?? '';
+  } catch {
+    /* ignore */
+  }
+  return items.filter((c) => c.reply && (c.updatedAt ?? c.at) > seen).length;
 }

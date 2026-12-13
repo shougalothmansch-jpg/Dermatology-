@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Card, Field } from './ui';
 import { toast } from './Toast';
+import CommentList from './CommentList';
 
 /** Settings → connect this device to "Comment to Claude". */
 export default function FeedbackCard() {
@@ -82,6 +83,10 @@ export default function FeedbackCard() {
                 <button className="btn-secondary btn-sm" disabled={!token.trim() || busy} onClick={connect}>Save new token</button>
               </div>
             </details>
+            <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+              <div className="label">My comments & Claude's replies</div>
+              <CommentList maxHeight="60vh" />
+            </div>
             <button
               className="btn-ghost btn-sm text-rose-600"
               onClick={async () => {

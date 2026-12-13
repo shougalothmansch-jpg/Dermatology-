@@ -1,21 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from './Toast';
-import { cx, formatDateTime } from '../lib/utils';
-import type { FeedbackComment } from '../lib/feedback';
+import { cx } from '../lib/utils';
+import CommentList from './CommentList';
 
 type Mode = 'off' | 'picking' | 'writing' | 'list' | 'setup';
 interface Picked {
   rect: DOMRect;
   info: { kind: string; label: string; context: string; path: string };
 }
-
-const STATUS: Record<FeedbackComment['status'], { label: string; cls: string }> = {
-  sent: { label: 'Sent', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
-  working: { label: 'Claude is working on it', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300' },
-  done: { label: 'Done', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' },
-  declined: { label: 'Not changed', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
-};
 
 /**
  * The 💬 button on every page: tap it, tap any part of the page, describe the
@@ -27,7 +20,7 @@ export default function CommentTool() {
   const [hover, setHover] = useState<DOMRect | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const [items, setItems] = useState<FeedbackComment[] | null>(null);
+  const [unread, setUnread] = useState(0);
   const [code, setCodeState] = useState<string | null | undefined>(undefined);
   const location = useLocation();
   const box = useRef<HTMLTextAreaElement>(null);
@@ -92,18 +85,31 @@ export default function CommentTool() {
     };
   }, [mode, onPick, onMove]);
 
-  const loadList = async () => {
-    const m = await import('../lib/feedback');
-    const c = await m.getCode();
-    if (!c) return;
-    setItems(null);
-    try {
-      setItems((await m.listComments(c)).items);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not load comments');
-      setItems([]);
-    }
-  };
+  // count Claude's replies you haven't seen yet (checked on start, every few minutes, and after closing the tool)
+  useEffect(() => {
+    if (mode !== 'off') return;
+    let alive = true;
+    const check = async () => {
+      const m = await import('../lib/feedback');
+      const c = await m.getCode();
+      if (!c) return alive && setUnread(0);
+      try {
+        const n = m.unreadReplies((await m.listComments(c)).items);
+        if (alive) setUnread(n);
+      } catch {
+        /* offline — try again later */
+      }
+    };
+    void check();
+    const t = setInterval(check, 3 * 60 * 1000);
+    const seen = () => setUnread(0);
+    window.addEventListener('dermpath-comments-seen', seen);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      window.removeEventListener('dermpath-comments-seen', seen);
+    };
+  }, [mode]);
 
   const send = async () => {
     const code = await (await import('../lib/feedback')).getCode();
@@ -150,21 +156,31 @@ export default function CommentTool() {
       {mode === 'off' && (
         <button
           onClick={start}
-          aria-label="Comment to Claude"
+          aria-label={unread ? `Comment to Claude (${unread} new ${unread === 1 ? 'reply' : 'replies'})` : 'Comment to Claude'}
           title="Comment to Claude"
           className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--badge-h))] right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-brand-600 text-lg text-white shadow-lg ring-2 ring-white/70 hover:bg-brand-700 dark:bg-brand-500 dark:ring-slate-900 md:bottom-[calc(1.25rem+var(--badge-h))] md:right-5"
         >
           💬
+          {unread > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900">
+              {unread}
+            </span>
+          )}
         </button>
       )}
 
       {/* picking banner + hover outline */}
       {mode === 'picking' && (
         <>
-          <div className="fixed inset-x-0 top-0 z-[80] flex items-center gap-3 bg-brand-700 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm text-white shadow-lg">
-            <span className="flex-1 font-medium">Tap the part of the page you want changed</span>
+          <div className="fixed inset-x-0 top-0 z-[80] bg-brand-700 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-sm text-white shadow-lg">
+            <div className="mb-2 font-medium">Tap the part of the page you want changed</div>
+            <div className="flex flex-wrap gap-2">
             <button className="rounded-md bg-white/15 px-3 py-1.5 font-medium" onClick={() => setMode('off')}>Cancel</button>
             <button className="rounded-md bg-white/15 px-3 py-1.5 font-medium" onClick={() => { setPicked(null); setMode('writing'); }}>Whole page</button>
+            <button className="ml-auto rounded-md bg-white px-3 py-1.5 font-semibold text-brand-800" onClick={() => setMode('list')}>
+              My comments{unread > 0 ? ` (${unread} new)` : ''}
+            </button>
+            </div>
           </div>
           {hover && <Outline rect={hover} dashed />}
         </>
@@ -197,7 +213,7 @@ export default function CommentTool() {
             <div className="flex flex-wrap gap-2">
               <button className="btn-primary" disabled={!note.trim() || busy} onClick={send}>{busy ? 'Sending…' : 'Send to Claude'}</button>
               <button className="btn-secondary" onClick={() => setMode('picking')}>Pick another spot</button>
-              <button className="btn-ghost ml-auto" onClick={() => { setMode('list'); void loadList(); }}>My comments</button>
+              <button className="btn-ghost ml-auto" onClick={() => setMode('list')}>My comments</button>
             </div>
           </div>
         </Sheet>
@@ -206,32 +222,7 @@ export default function CommentTool() {
       {/* list of my comments */}
       {mode === 'list' && (
         <Sheet onClose={() => setMode('off')} title="My comments">
-          <div className="space-y-3 text-sm">
-            <div className="flex gap-2">
-              <button className="btn-primary btn-sm" onClick={start}>+ New comment</button>
-              <button className="btn-ghost btn-sm" onClick={loadList}>Refresh</button>
-            </div>
-            {items === null ? (
-              <p className="muted">Loading…</p>
-            ) : items.length === 0 ? (
-              <p className="muted">No comments yet.</p>
-            ) : (
-              <ul className="max-h-[50vh] space-y-2 overflow-y-auto">
-                {items.map((c) => (
-                  <li key={c.id} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <span className={cx('badge', STATUS[c.status]?.cls)}>{STATUS[c.status]?.label ?? c.status}</span>
-                      <span className="muted text-xs">{formatDateTime(c.at)} · {c.page}</span>
-                    </div>
-                    <p className="whitespace-pre-wrap">{c.note}</p>
-                    {c.reply && <p className="mt-1 rounded bg-slate-50 p-2 text-xs dark:bg-slate-800">Claude: {c.reply}</p>}
-                    {c.deliveryError && <p className="mt-1 text-xs text-rose-600">Not delivered: {c.deliveryError}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="muted text-xs">Changes appear in the app after they're published — reopen the app or use Settings → Check for updates.</p>
-          </div>
+          <CommentList onNew={start} />
         </Sheet>
       )}
 
