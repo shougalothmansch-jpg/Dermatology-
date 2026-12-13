@@ -3,6 +3,7 @@ import { useTheme } from '../lib/settings';
 import { cx } from '../lib/utils';
 import { ToastHost } from './Toast';
 import SafariNotice from './SafariNotice';
+import UpdateBanner from './UpdateBanner';
 import CommentTool from './CommentTool';
 
 const LOGO = `${import.meta.env.BASE_URL}favicon.svg`;
@@ -66,6 +67,7 @@ export default function Layout() {
 
       <main className="min-w-0 flex-1 px-4 pb-[calc(6rem+var(--badge-h))] pt-5 sm:px-6 md:pb-[calc(2.5rem+var(--badge-h))] lg:px-10">
         <div className="mx-auto max-w-6xl">
+          <UpdateBanner />
           <SafariNotice />
           <Outlet />
         </div>

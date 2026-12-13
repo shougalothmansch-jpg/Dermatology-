@@ -35,15 +35,13 @@ export default function Settings() {
   }, []);
 
   const checkForUpdate = async () => {
-    const reg = await navigator.serviceWorker?.getRegistration();
-    if (!reg) return toast('Updates load automatically when you reopen the app');
     toast('Checking…');
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-    await reg.update().catch(() => undefined);
-    // a new version installs and takes over by itself (the page then reloads); otherwise you're up to date
-    setTimeout(() => {
-      if (!reg.installing && !reg.waiting) toast('You have the latest version');
-    }, 2500);
+    const m = await import('../lib/update');
+    const latest = await m.latestVersion();
+    if (!latest) return toast('Couldn’t check — are you online?');
+    if (latest === __APP_VERSION__) return toast('You have the latest version');
+    toast(`Updating to ${latest.split('·').pop()?.trim()}…`);
+    await m.updateNow();
   };
 
   const doExport = async () => {
