@@ -54,6 +54,9 @@ export function bestTopic(title: string, topics: Topic[]): { topic: Topic; score
       let s = dice(t, tt);
       // a one-word chapter that is the topic's key word ("Pemphigus" ↔ "Pemphigus group", "Rosacea" ↔ "Rosacea and perioral dermatitis")
       if (t.size === 1 && [...t][0].length >= 6 && tt.has([...t][0])) s = Math.max(s, 0.6);
+      // every word of the chapter appears in the topic, including its bracketed examples
+      // ("Alopecia Areata" ↔ "Non-scarring alopecias (androgenetic, alopecia areata, telogen effluvium)")
+      if (t.size >= 2 && [...t].every((w) => tt.has(w))) s = Math.max(s, 0.9);
       if (normTitle(title) === normTitle(topic.name)) s = 1;
       return { topic, score: s };
     })
