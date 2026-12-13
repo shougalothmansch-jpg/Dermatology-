@@ -1,3 +1,4 @@
+import { bestTopic } from './classify';
 import type { Topic } from '../db/types';
 
 export const normTitle = (s: string) =>
@@ -15,6 +16,7 @@ export function matchTopic(name: string, topics: Topic[]): Topic | undefined {
   if (!n) return undefined;
   return (
     topics.find((t) => normTitle(t.name) === n) ??
+    bestTopic(name, topics)?.topic ??
     topics.find((t) => n.length >= 5 && (normTitle(t.name).startsWith(n) || n.startsWith(normTitle(t.name)))) ??
     topics.find((t) => n.length >= 6 && normTitle(t.name).includes(n)) ??
     topics.find((t) => normTitle(t.name).length >= 6 && n.includes(normTitle(t.name)))

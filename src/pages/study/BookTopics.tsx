@@ -5,6 +5,7 @@ import { Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
 import type { OutlineItem } from '../../lib/pdf';
 import { chapterNumber, FRONT_MATTER, matchTopic, normTitle } from '../../lib/topicMatch';
+import { bestSection } from '../../lib/classify';
 import { cx, nowIso, uid } from '../../lib/utils';
 import { pageLabel } from './BookFiles';
 import { TopicSelect, type StudyData } from './useStudyData';
@@ -93,7 +94,9 @@ export default function BookTopics({ data, file, onClose }: { data: StudyData; f
         const range = { fileId: file.id, from: r.item.page, to: r.item.endPage };
         const num = chapterNumber(r.item.title);
         if (r.target === NEW) {
-          const sectionId = await sectionFor(r.parent ?? fallbackSection);
+          // put it in the matching syllabus section; otherwise the book's own part, else a "<Book> chapters" section
+          const subject = bestSection(r.item.title, data.sections);
+          const sectionId = subject?.id ?? (await sectionFor(r.parent ?? fallbackSection));
           const order = topicsBySection.get(sectionId) ?? 0;
           topicsBySection.set(sectionId, order + 1);
           updates.push({

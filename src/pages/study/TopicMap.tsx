@@ -9,6 +9,11 @@ import type { StudyData } from './useStudyData';
 import { Link } from 'react-router-dom';
 import type { TopicPages } from '../../db/types';
 import { pageLabel } from './BookFiles';
+import SortSection from './SortSection';
+import { SEED_SYLLABUS } from '../../db/seed';
+
+// sections that come with the app; any other section (from a book or an Anki deck) can be sorted into these
+const SEED_SECTIONS = new Set(SEED_SYLLABUS.map((s) => s.section));
 
 export const STATUS_STYLES: Record<TopicStatus, string> = {
   'Not started': 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
@@ -47,6 +52,7 @@ export default function TopicMap({ data }: { data: StudyData }) {
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
   const [sectionModal, setSectionModal] = useState<Section | 'new' | null>(null);
   const [deleteSection, setDeleteSection] = useState<Section | null>(null);
+  const [sorting, setSorting] = useState<Section | null>(null);
   const [reorderMode, setReorderMode] = useState(false);
 
   const questionCounts = useLiveQuery(async () => {
@@ -109,6 +115,9 @@ export default function TopicMap({ data }: { data: StudyData }) {
                       <button className="btn-ghost btn-sm" disabled={si === 0} onClick={() => moveItem('sections', data.sections, si, -1)} aria-label="Move section up">↑</button>
                       <button className="btn-ghost btn-sm" disabled={si === data.sections.length - 1} onClick={() => moveItem('sections', data.sections, si, 1)} aria-label="Move section down">↓</button>
                     </>
+                  )}
+                  {!SEED_SECTIONS.has(section.name) && topics.length > 0 && (
+                    <button className="btn-secondary btn-sm" onClick={() => setSorting(section)}>Sort into syllabus</button>
                   )}
                   <button className="btn-ghost btn-sm" onClick={() => setSectionModal(section)}>Rename</button>
                   <button className="btn-ghost btn-sm" onClick={() => setCreatingIn(section.id)}>+ Topic</button>
@@ -173,6 +182,7 @@ export default function TopicMap({ data }: { data: StudyData }) {
           }}
         />
       )}
+      {sorting && <SortSection data={data} section={sorting} onClose={() => setSorting(null)} />}
       {sectionModal && <SectionEditor section={sectionModal === 'new' ? null : sectionModal} count={data.sections.length} onClose={() => setSectionModal(null)} />}
       <ConfirmDialog
         open={!!deleteSection}
