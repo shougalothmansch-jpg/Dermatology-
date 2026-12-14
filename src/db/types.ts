@@ -242,3 +242,18 @@ export interface MetaRow {
   key: string;
   value: unknown;
 }
+
+// ---------- Personal dictionary ----------
+
+export interface Term {
+  id: string;
+  term: string;
+  definition: string;
+  /** the sentence you found it in (from a quiz, Anki card, Foundations or your textbook) */
+  context?: string;
+  /** where you found it, e.g. "Study › Quiz" or "Bolognia, p. 112" */
+  foundIn?: string;
+  topicId?: string;
+  createdAt: string;
+  updatedAt: string;
+}

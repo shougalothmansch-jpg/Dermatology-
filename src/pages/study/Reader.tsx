@@ -11,6 +11,7 @@ import { pageLabel } from './BookFiles';
 import GenerateQuestions from './GenerateQuestions';
 import QuestionForm from './QuestionForm';
 import { useStudyData } from './useStudyData';
+import { cleanTerm, contextFor, looksLikeTerm, openTermEditor } from '../../lib/terms';
 
 type Mode = 'page' | 'text';
 const MODE_KEY = 'dermpath.readerMode';
@@ -210,7 +211,7 @@ export default function Reader() {
         ) : !file.hasText ? (
           <Empty title="No selectable text">This looks like a scanned PDF. You can read it in Page view, but text selection and AI questions need a PDF with a text layer.</Empty>
         ) : (
-          <div ref={textRef} className="card select-text whitespace-pre-wrap p-4 text-[15px] leading-relaxed sm:p-6" style={{ WebkitUserSelect: 'text' }}>
+          <div ref={textRef} data-no-term className="card select-text whitespace-pre-wrap p-4 text-[15px] leading-relaxed sm:p-6" style={{ WebkitUserSelect: 'text' }}>
             {text === null ? <span className="muted">Loading text…</span> : text || <span className="muted">(No text on this page.)</span>}
           </div>
         )}
@@ -221,6 +222,19 @@ export default function Reader() {
           <div className="flex max-w-xl items-center gap-2 rounded-xl bg-slate-900 p-2 pl-3 text-sm text-white shadow-lg dark:bg-slate-100 dark:text-slate-900">
             <span className="line-clamp-1 min-w-0 flex-1 italic opacity-80">“{selection}”</span>
             <button className="btn-sm rounded-lg bg-white/15 px-2 py-1 dark:bg-slate-900/10" onClick={async () => toast((await copyText(selection)) ? 'Copied' : 'Copy failed')}>Copy</button>
+            {looksLikeTerm(selection) && (
+              <button
+                className="btn-sm whitespace-nowrap rounded-lg bg-white/15 px-2 py-1 dark:bg-slate-900/10"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const sel = window.getSelection();
+                  const term = cleanTerm(selection);
+                  openTermEditor({ term, context: sel ? contextFor(sel, term) : '', foundIn: `${book?.name ?? file.name}, ${pageLabel(file, page)}` });
+                }}
+              >
+                ＋ Dictionary
+              </button>
+            )}
             <button className="btn-sm whitespace-nowrap rounded-lg bg-brand-500 px-2.5 py-1 font-semibold text-white" onMouseDown={(e) => e.preventDefault()} onClick={() => setMakeQuestion(selection)}>
               Make question
             </button>

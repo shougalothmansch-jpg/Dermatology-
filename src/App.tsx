@@ -9,6 +9,7 @@ import ProtocolEditor from './pages/research/ProtocolEditor';
 import ProtocolPrint from './pages/research/ProtocolPrint';
 import Settings from './pages/Settings';
 import Reader from './pages/study/Reader';
+import Dictionary from './pages/Dictionary';
 
 export default function App() {
   // finish saving any PDF text that wasn't done last time (used to find book quotes)
@@ -27,6 +28,7 @@ export default function App() {
         <Route path="club" element={<ClubPage />} />
         <Route path="research" element={<ResearchPage />} />
         <Route path="research/:id" element={<ProtocolEditor />} />
+        <Route path="terms" element={<Dictionary />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
