@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { Question } from '../../db/types';
 import { ConfirmDialog, Empty } from '../../components/ui';
@@ -15,6 +16,7 @@ import QuestionForm from './QuestionForm';
 import { TopicSelect, type StudyData } from './useStudyData';
 
 export default function QuestionBank({ data }: { data: StudyData }) {
+  const navigate = useNavigate();
   const questions = useLiveQuery(() => db.questions.orderBy('createdAt').reverse().toArray(), []);
   const [topicId, setTopicId] = useState('');
   const [textbookId, setTextbookId] = useState('');
@@ -63,6 +65,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
         </select>
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => setImporting(true)}>⇪ Import Anki deck</button>
+          <button className="btn-secondary" onClick={() => navigate('/study?tab=foundations')}>🧱 Foundations</button>
           <button className="btn-secondary" onClick={() => setBatch(true)}>✦ Generate for all chapters</button>
           {aiEnabled && <button className="btn-secondary" onClick={() => setGenerating(true)}>✦ Generate questions</button>}
           <button className="btn-primary" onClick={() => setEditing('new')}>+ New question</button>

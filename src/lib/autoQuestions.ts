@@ -211,3 +211,58 @@ function shuffleSeeded<T>(arr: T[], seed: number): T[] {
   }
   return a;
 }
+
+// ---------------------------------------------------------------------------
+// One question for one chosen sentence (used by Foundations, which picks the
+// sentences itself in teaching order).
+// ---------------------------------------------------------------------------
+
+export type AnswerPool = Map<TermKind, Set<string>>;
+
+/** Collects possible answers across a topic's pages, used as wrong MCQ options. */
+export function buildPool(texts: string[]): AnswerPool {
+  const pool: AnswerPool = new Map();
+  for (const t of texts)
+    for (const s of splitSentences(t)) {
+      if (!usable(s)) continue;
+      for (const c of candidates(s)) (pool.get(c.kind) ?? pool.set(c.kind, new Set()).get(c.kind)!).add(c.answer);
+    }
+  return pool;
+}
+
+export function isUsableSentence(s: string): boolean {
+  return usable(s);
+}
+
+/** Best fill-in-the-blank question for this exact sentence, or null if none works. */
+export function questionForSentence(
+  sentence: string,
+  page: number,
+  pool: AnswerPool,
+  extra: Partial<Record<TermKind, string[]>> = {},
+): AutoQuestion | null {
+  const cs = candidates(sentence).sort((a, b) => b.weight - a.weight);
+  for (const c of cs) {
+    const blanked = blank(sentence, c.answer);
+    if (!blanked || blanked.replace(/_____/g, '').trim().length < 30) continue;
+    const key = norm(c.answer);
+    const kind: TermKind = c.kind === 'cause' && GENE_RE.test(c.answer) ? 'gene' : c.kind;
+    const candidatesPool = [...(pool.get(kind) ?? []), ...(kind === 'gene' ? [...(pool.get('cause') ?? [])].filter((o) => GENE_RE.test(o)) : []), ...(extra[kind] ?? [])];
+    const others =
+      kind === 'number'
+        ? numberDistractors(c.answer)
+        : [...new Set(candidatesPool)].filter((o) => {
+            const a = norm(o);
+            return a && a !== key && !a.includes(key) && !key.includes(a) && !sentence.toLowerCase().includes(o.toLowerCase());
+          });
+    let options: string[] | undefined;
+    let correctIndex: number | undefined;
+    if (others.length >= 3) {
+      const picked = shuffleSeeded(others, sentence.length).slice(0, 4);
+      options = shuffleSeeded([c.answer, ...picked], sentence.length + 7);
+      correctIndex = options.indexOf(c.answer);
+    }
+    return { page, sentence, answer: c.answer, kind: c.kind, stem: `Complete the statement: “${blanked}”`, options, correctIndex, score: c.weight };
+  }
+  return null;
+}
