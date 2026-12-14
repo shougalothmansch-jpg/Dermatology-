@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
 import type { Question } from '../../db/types';
@@ -9,6 +9,10 @@ import { dueQueue } from '../../lib/queue';
 import { QUALITY_BUTTONS, reviewSrs } from '../../lib/sm2';
 import { cx, nowIso, pct, shuffle, todayStr, uid } from '../../lib/utils';
 import { TopicSelect, type StudyData } from './useStudyData';
+import MicButton, { appendSpoken } from '../../components/MicButton';
+import { toast } from '../../components/Toast';
+import { stripHtml } from '../../lib/anki/template';
+import { canListen, canSpeak, forSpeech, listenOnce, matchCommand, matchOption, speak, stopListening, stopSpeaking, unlockSpeech } from '../../lib/voice';
 
 export type QuizMode = 'due' | 'topic' | 'textbook' | 'mixed' | 'weak';
 
@@ -165,6 +169,9 @@ function QuizSession({ data, questions, onExit }: { data: StudyData; questions: 
 
   const q = questions[idx];
   const done = idx >= questions.length;
+  const [handsFree, setHandsFree] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [hf, setHf] = useState('');
 
   /** Remove an unhelpful generated question and move on without recording an answer. */
   const discard = async () => {
@@ -198,6 +205,118 @@ function QuizSession({ data, questions, onExit }: { data: StudyData; questions: 
     setShortText('');
   };
 
+  // ---- Hands-free: read the question aloud, listen for the answer, then for how well you knew it ----
+  useEffect(() => {
+    if (!handsFree || paused || done || !q) return;
+    let cancelled = false;
+    const isMcqQ = q.type === 'mcq';
+    const isAnkiQ = q.type === 'anki' && !!q.anki;
+    const letter = (i: number) => String.fromCharCode(65 + i);
+    const front = isAnkiQ ? stripHtml(q.anki!.front) : q.stem;
+    const questionText = forSpeech(isMcqQ ? `${front}. ${q.options.map((o, i) => `${letter(i)}: ${o}`).join('. ')}.` : front);
+    const right = isMcqQ && selected === q.correctIndex;
+    const feedbackText = (() => {
+      if (isMcqQ) return right ? 'Correct.' : `Not quite. The answer is ${letter(q.correctIndex)}: ${q.options[q.correctIndex]}.`;
+      if (isAnkiQ) {
+        const back = stripHtml(q.anki!.back).replace(front, '').trim();
+        return `Answer: ${back.slice(0, 500).replace(/[.!?]?$/, '.')}`;
+      }
+      return `The answer is: ${q.answer.trim().replace(/[.!?]?$/, '.')}`;
+    })();
+    const gradePrompt = isMcqQ && !right ? 'Say next to continue.' : 'Say again, hard, good, or easy.';
+
+    const say = async (t: string) => {
+      if (cancelled) return;
+      setHf('🔊 Reading…');
+      await speak(forSpeech(t));
+    };
+    const hear = async (): Promise<string | null> => {
+      if (cancelled) return null;
+      setHf('🎤 Listening…');
+      const r = await listenOnce();
+      if (cancelled) return null;
+      if (r === '__denied__') {
+        toast('Microphone blocked — allow Speech Recognition for Derm Path in iPhone Settings.');
+        setHandsFree(false);
+        return null;
+      }
+      if (r) setHf(`Heard: “${r}”`);
+      return r;
+    };
+    const pause = () => {
+      if (cancelled) return;
+      setHf('Paused — didn’t hear anything');
+      setPaused(true);
+    };
+
+    (async () => {
+      if (!revealed) {
+        await say(questionText);
+        if (!canListen()) return setHf('🔊 Read aloud — tap to answer');
+        for (let tries = 0; tries < 3 && !cancelled; tries++) {
+          const said = await hear();
+          if (cancelled) return;
+          if (!said) continue;
+          const cmd = matchCommand(said);
+          if (cmd === 'stop') return setHandsFree(false);
+          if (cmd === 'repeat') {
+            await say(questionText);
+            tries = -1;
+            continue;
+          }
+          if (isMcqQ) {
+            const i = matchOption(said, q.options);
+            if (i !== null || cmd === 'show') {
+              setSelected(i ?? -1);
+              setRevealed(true);
+              return;
+            }
+            await say(`Say a letter, A to ${letter(q.options.length - 1)}.`);
+            continue;
+          }
+          if (!isAnkiQ && cmd !== 'show') setShortText((t) => appendSpoken(t, said));
+          setRevealed(true);
+          return;
+        }
+        pause();
+      } else {
+        await say(`${feedbackText} ${canListen() ? gradePrompt : ''}`);
+        if (!canListen()) return setHf('🔊 Read aloud — tap to grade');
+        for (let tries = 0; tries < 3 && !cancelled; tries++) {
+          const said = await hear();
+          if (cancelled) return;
+          if (!said) continue;
+          const cmd = matchCommand(said);
+          if (cmd === 'stop') return setHandsFree(false);
+          if (cmd === 'repeat') {
+            await say(`${feedbackText} ${gradePrompt}`);
+            tries = -1;
+            continue;
+          }
+          if (isMcqQ && !right) {
+            if (cmd) return void record(1, false);
+          } else if (cmd === 'again') return void (isMcqQ ? record(3, true) : record(1, false));
+          else if (cmd === 'hard') return void record(3, true);
+          else if (cmd === 'good' || cmd === 'next') return void record(4, true);
+          else if (cmd === 'easy') return void record(5, true);
+          await say(gradePrompt);
+        }
+        pause();
+      }
+    })();
+    return () => {
+      cancelled = true;
+      stopSpeaking();
+      stopListening();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handsFree, paused, idx, revealed, done]);
+
+  useEffect(() => () => {
+    stopSpeaking();
+    stopListening();
+  }, []);
+
   if (done) {
     const correct = results.filter((r) => r.correct).length;
     const missed = results.filter((r) => !r.correct).map((r) => questions.find((x) => x.id === r.questionId)!);
@@ -229,7 +348,31 @@ function QuizSession({ data, questions, onExit }: { data: StudyData; questions: 
         <button className="btn-ghost btn-sm" onClick={onExit}>✕ End</button>
         <ProgressBar value={pct(idx, questions.length)} className="flex-1" />
         <span className="muted text-sm">{idx + 1}/{questions.length}</span>
+        {canSpeak() && (
+          <button
+            className={cx('btn-sm rounded-lg border px-2 py-1 text-sm', handsFree ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300' : 'border-slate-300 dark:border-slate-700')}
+            onClick={() => {
+              if (!handsFree) unlockSpeech();
+              setPaused(false);
+              setHandsFree((v) => !v);
+            }}
+            aria-pressed={handsFree}
+            title={canListen() ? 'Reads each question aloud and listens for your answer' : 'Reads each question aloud'}
+          >
+            {canListen() ? '🎧 Hands-free' : '🔊 Read aloud'}
+          </button>
+        )}
       </div>
+      {handsFree && (
+        <div className="mb-3 flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900 dark:bg-brand-950 dark:text-brand-100">
+          <span className="flex-1">{hf || 'Starting…'}</span>
+          {paused ? (
+            <button className="btn-primary btn-sm" onClick={() => setPaused(false)}>▶ Resume</button>
+          ) : (
+            canListen() && <span className="muted hidden text-xs sm:inline">Say “repeat” or “stop” any time</span>
+          )}
+        </div>
+      )}
       <Card>
         <div className="muted mb-2 text-xs">
           {topic?.name}
@@ -281,8 +424,13 @@ function QuizSession({ data, questions, onExit }: { data: StudyData; questions: 
           </div>
         ) : (
           <div>
-            <textarea className="input min-h-[100px]" placeholder="Type your answer (optional), then reveal…" value={shortText} onChange={(e) => setShortText(e.target.value)} disabled={revealed} />
-            {!revealed && <button className="btn-primary mt-3" onClick={() => setRevealed(true)}>Show answer</button>}
+            <textarea className="input min-h-[100px]" placeholder="Type or say your answer (optional), then reveal…" value={shortText} onChange={(e) => setShortText(e.target.value)} disabled={revealed} />
+            {!revealed && (
+              <div className="mt-3 flex flex-wrap items-start gap-2">
+                <button className="btn-primary" onClick={() => setRevealed(true)}>Show answer</button>
+                {!handsFree && <MicButton onText={(t) => setShortText((prev) => appendSpoken(prev, t))} />}
+              </div>
+            )}
             {revealed && (
               <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm dark:bg-emerald-950">
                 <div className="label">Model answer</div>

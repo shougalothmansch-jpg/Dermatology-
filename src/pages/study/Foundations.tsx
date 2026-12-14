@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import MicButton from '../../components/MicButton';
 import { toast } from '../../components/Toast';
 import { Card, Empty, ProgressBar } from '../../components/ui';
 import { db } from '../../db/db';
@@ -417,6 +418,7 @@ function Ask({ item, review, book, onAnswer, onNext }: { item: LessonItem; revie
               ))}
             </div>
           ) : (
+            <>
             <form
               className="mt-3 flex gap-2"
               onSubmit={(e) => {
@@ -436,6 +438,17 @@ function Ask({ item, review, book, onAnswer, onNext }: { item: LessonItem; revie
                 </>
               )}
             </form>
+            {result === null && (
+              <MicButton
+                className="mt-2"
+                label="Say it"
+                onText={(t) => {
+                  setTyped(t);
+                  settle(answerMatches(t, q.answer));
+                }}
+              />
+            )}
+            </>
           )}
         </>
       ) : (

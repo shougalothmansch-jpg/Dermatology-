@@ -7,6 +7,7 @@ import { cleanTerm, contextFor, definitionsFromBooks, findTerm, looksLikeTerm, o
 import { nowIso, uid } from '../lib/utils';
 import { toast } from './Toast';
 import { ConfirmDialog, Field, Modal } from './ui';
+import MicButton, { appendSpoken } from './MicButton';
 
 /**
  * Select a word anywhere (long-press or double-tap on iPhone) and a bar offers
@@ -177,6 +178,7 @@ export function TermEditor({ draft, onClose }: { draft: TermDraft | Term; onClos
           </Field>
           <Field label="Meaning" hint="In your own words, or pick a definition from your textbooks.">
             <textarea className="input min-h-[96px]" value={definition} onChange={(e) => setDefinition(e.target.value)} placeholder="What it means…" autoFocus={!!draft.term} />
+            <MicButton className="mt-1" onText={(t) => setDefinition((d) => appendSpoken(d, t))} />
           </Field>
           <div>
             <button className="btn-secondary btn-sm" disabled={searching || cleanTerm(term).length < 3} onClick={lookUp}>
