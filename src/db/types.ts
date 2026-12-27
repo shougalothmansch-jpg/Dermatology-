@@ -157,6 +157,8 @@ export interface BookFile {
   pageOffset?: number;
   hasText: boolean; // false for scanned PDFs without a text layer
   lastPage?: number;
+  /** when it was last open in the reader */
+  readAt?: string;
   /** how many pages' text has been saved for searching (equals pageCount when done) */
   indexedPages?: number;
   /** content fingerprint — identical on every device that adds the same PDF (used by sync) */
@@ -251,7 +253,7 @@ export interface Term {
   definition: string;
   /** the sentence you found it in (from a quiz, Anki card, Foundations or your textbook) */
   context?: string;
-  /** where you found it, e.g. "Study › Quiz" or "Bolognia, p. 112" */
+  /** where you found it, e.g. "Learn › Review" or "Bolognia, p. 112" */
   foundIn?: string;
   topicId?: string;
   createdAt: string;

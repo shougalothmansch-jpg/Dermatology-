@@ -10,25 +10,32 @@ html.has-nl-badge { --badge-h: 64px; }
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
-    @apply bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+    @apply bg-slate-50 font-sans text-[15px] leading-relaxed text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-200;
+    font-feature-settings: 'cv11', 'ss01';
   }
-  :focus-visible { @apply outline-none ring-2 ring-brand-400 ring-offset-1 ring-offset-white dark:ring-offset-slate-900; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-400/70 ring-offset-2 ring-offset-slate-50 dark:ring-offset-slate-950; }
+  ::selection { @apply bg-brand-200/70 text-slate-900; }
 }
 
 @layer components {
-  .card { @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900; }
-  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400 dark:text-slate-950; }
-  .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700; }
+  .card { @apply rounded-2xl border border-slate-200/80 bg-white shadow-soft dark:border-slate-800 dark:bg-slate-900 dark:shadow-none; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-slate-900 text-slate-50 shadow-sm hover:bg-brand-700 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-brand-200; }
+  .btn-accent { @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 dark:bg-brand-400 dark:text-slate-950 dark:hover:bg-brand-300; }
+  .btn-secondary { @apply btn border border-slate-300/90 bg-white/70 text-slate-700 hover:border-slate-400 hover:bg-white dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800; }
   .btn-ghost { @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800; }
-  .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700; }
-  .btn-sm { @apply px-2 py-1 text-xs; }
-  .input { @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder-slate-400 sm:text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500; }
-  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400; }
+  .btn-danger { @apply btn bg-rose-700 text-white hover:bg-rose-800; }
+  .btn-sm { @apply px-3 py-1 text-xs; }
+  .input { @apply block w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder-slate-400 transition-colors sm:text-sm focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500; }
+  .label { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400; }
   .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
   .muted { @apply text-slate-500 dark:text-slate-400; }
-  .h1 { @apply text-2xl font-semibold tracking-tight text-slate-900 dark:text-white; }
-  .h2 { @apply text-lg font-semibold text-slate-900 dark:text-white; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-300; }
+  .h1 { @apply font-display text-[2rem] font-normal leading-tight tracking-[-0.01em] text-slate-900 dark:text-white sm:text-[2.4rem]; }
+  .h2 { @apply font-display text-xl font-normal tracking-[-0.005em] text-slate-900 dark:text-white; }
+  .h3 { @apply font-display text-lg font-normal text-slate-900 dark:text-white; }
+  .hairline { @apply border-slate-200/80 dark:border-slate-800; }
 }
 
 /* Rich text editor */
@@ -38,7 +45,7 @@ html.has-nl-badge { --badge-h: 64px; }
 .editor h2 { @apply mt-3 text-lg font-semibold; }
 .editor h3 { @apply mt-2 font-semibold; }
 .editor p, .editor div { @apply my-1; }
-.editor blockquote { @apply border-l-4 border-slate-300 pl-3 italic dark:border-slate-600; }
+.editor blockquote { @apply border-l-2 border-brand-300 pl-4 font-display italic dark:border-brand-700; }
 
 @media print {
   .no-print { display: none !important; }

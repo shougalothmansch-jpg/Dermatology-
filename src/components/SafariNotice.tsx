@@ -23,13 +23,13 @@ export default function SafariNotice() {
   });
   if (hidden || !inIosSafariTab()) return null;
   return (
-    <div className="no-print mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
-      <div className="font-semibold">You're using Derm Path in a Safari tab</div>
+    <div className="no-print mb-6 rounded-2xl border border-slate-200/80 bg-white p-4 text-sm text-slate-700 shadow-soft dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+      <div className="font-display text-base text-slate-900 dark:text-white">Install Derm Path for the best experience</div>
       <p className="mt-1">
         On iPhone, data here is <b>separate</b> from the Home Screen app — PDFs, cards and progress added in one won't appear in the other. Tap <b>Share → Add to Home Screen</b> and use only that icon.
       </p>
       <button
-        className="mt-2 text-xs font-medium underline"
+        className="mt-2 text-xs font-medium text-brand-700 underline underline-offset-2 dark:text-brand-300"
         onClick={() => {
           try {
             sessionStorage.setItem(KEY, '1');

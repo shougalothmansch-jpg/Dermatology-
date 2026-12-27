@@ -7,7 +7,7 @@ import { normTerm, openTermEditor } from '../lib/terms';
 import { formatDate } from '../lib/utils';
 
 /** Your personal dermatology dictionary. */
-export default function Dictionary() {
+export default function Dictionary({ embedded = false }: { embedded?: boolean }) {
   const terms = useLiveQuery(() => db.terms.toArray(), []);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -33,15 +33,21 @@ export default function Dictionary() {
 
   return (
     <div>
-      <PageHeader
-        title="Dictionary"
-        subtitle="Your own dermatology terms."
-        actions={
-          <button className="btn-primary" onClick={() => openTermEditor({ term: '', foundIn: '' })}>
-            + Add term
-          </button>
-        }
-      />
+      {embedded ? (
+        <div className="mb-4 flex justify-end">
+          <button className="btn-primary" onClick={() => openTermEditor({ term: '', foundIn: '' })}>+ Add term</button>
+        </div>
+      ) : (
+        <PageHeader
+          title="Dictionary"
+          subtitle="Your own dermatology terms."
+          actions={
+            <button className="btn-primary" onClick={() => openTermEditor({ term: '', foundIn: '' })}>
+              + Add term
+            </button>
+          }
+        />
+      )}
 
       <Card className="mb-4">
         <p className="text-sm">

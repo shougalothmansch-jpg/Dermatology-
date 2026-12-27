@@ -153,7 +153,7 @@ export default function BookTopics({ data, file, onClose }: { data: StudyData; f
       ) : items.length === 0 ? (
         <div className="space-y-2 text-sm">
           <p>This PDF has no chapter bookmarks, so topics can't be built from it automatically.</p>
-          <p className="muted">You can still link pages to a topic by hand: open the topic in the Topic map and add a page range under “Pages in your PDFs”.</p>
+          <p className="muted">You can still link pages to a topic by hand: open the topic in Library → Syllabus and add a page range under “Pages in your PDFs”.</p>
         </div>
       ) : (
         <div className="space-y-4 text-sm">

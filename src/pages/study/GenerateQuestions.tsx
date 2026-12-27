@@ -232,7 +232,7 @@ export default function GenerateQuestions({
                   })}
                 </select>
                 {files && textFiles.length === 0 && (
-                  <span className="mt-1 block text-xs text-amber-600">No PDFs with text yet — add them under Study → Textbooks.</span>
+                  <span className="mt-1 block text-xs text-amber-600">No PDFs with text yet — add them under Library → Textbooks.</span>
                 )}
               </Field>
               <Field label="From PDF page" hint={file ? pageLabel(file, pFrom) : undefined}>

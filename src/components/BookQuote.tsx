@@ -78,7 +78,7 @@ export default function BookQuote({ question, topic }: { question: Question; top
   if (!books.total)
     return (
       <p className="muted rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800">
-        📖 Add your textbook PDFs under <Link to="/study?tab=textbooks" className="underline">Study → Textbooks</Link> to see the matching book quote here.
+        📖 Add your textbook PDFs under <Link to="/library?tab=books" className="underline">Library → Textbooks</Link> to see the matching book quote here.
       </p>
     );
   if (!books.searchable)

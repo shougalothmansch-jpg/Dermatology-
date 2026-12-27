@@ -85,6 +85,18 @@ export async function connectGithub(token: string, dataRepo?: string): Promise<G
   return conn;
 }
 
+/** Whether the sync repository exists, is private, and this token can write to it. */
+export async function checkDataRepo(c: GithubConn): Promise<'ok' | 'missing' | 'public' | 'readonly'> {
+  try {
+    const r = await gh<{ private: boolean; permissions?: { push?: boolean } }>(c.token, `/repos/${c.dataRepo}`);
+    if (!r.private) return 'public';
+    if (r.permissions && r.permissions.push === false) return 'readonly';
+    return 'ok';
+  } catch {
+    return 'missing';
+  }
+}
+
 /** "owner/name", accepting a full github.com URL or a bare name. */
 export function normalizeRepo(input: string, login: string): string {
   const s = input.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');
