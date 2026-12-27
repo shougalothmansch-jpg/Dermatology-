@@ -98,6 +98,22 @@ export async function downloadFile(filename: string, content: string, mime = 'ap
   triggerDownload(filename, blob);
 }
 
+/** Saves a large file: the share sheet on iPhone/iPad (→ Save to Files), a download elsewhere. */
+export async function downloadBlob(filename: string, blob: Blob) {
+  if (isIOS() && typeof navigator.share === 'function' && typeof File !== 'undefined') {
+    const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: filename });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+      }
+    }
+  }
+  triggerDownload(filename, blob);
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

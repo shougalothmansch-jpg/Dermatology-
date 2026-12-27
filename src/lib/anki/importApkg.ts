@@ -69,7 +69,7 @@ function concat(chunks: Uint8Array[]): Uint8Array {
  * completed entries are handed to `onFile`, which may be async — we await it
  * between reads so memory stays bounded even for multi-hundred-MB decks.
  */
-async function streamZip(
+export async function streamZip(
   file: File,
   want: (name: string) => boolean,
   onFile: (name: string, data: Uint8Array) => Promise<void> | void,

@@ -27,7 +27,7 @@ The production build in `dist/` is plain static files that you can host anywhere
 
 ## Use it on iPhone
 
-The app is published on Netlify at **https://zippy-malasada-7512e5.netlify.app**. Updates are published with `scripts/deploy-netlify.sh` (see "Publishing updates" below).
+The app is published with GitHub Pages at **https://shougalothmansch-jpg.github.io/Dermatology-/**. Every push to `main` rebuilds and publishes it (`.github/workflows/deploy.yml`). The app shows an **Update now** bar when a new version is out.
 
 To install it:
 1. Open the link in **Safari**.
@@ -36,34 +36,43 @@ To install it:
 
 Good to know on iPhone:
 - **The Home Screen app and a Safari tab keep separate data.** Pick one, ideally the Home Screen icon, and stick with it.
-- **Exports open the share sheet.** "Export all data" and "Export .md" let you choose **Save to Files**, AirDrop or Mail.
+- **Exports open the share sheet.** Exports let you choose **Save to Files**, AirDrop or Mail.
 - **Import reads from Files.** "Import backup…" opens the Files picker, so you can restore a backup you saved there.
-- **PDFs come from the print view.** Use Share/Print → **Save to Files** (pinch out on the print preview if needed).
 
 One-time setup (already done if the link works): in the GitHub repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
 
-## Comment to Claude
+### Moving from the old Netlify address
 
-The **💬** button on every page lets you tap any part of the app and describe a change. The comment goes to the Netlify function `netlify/functions/feedback.mjs`, which saves it and posts it to the inbox pull request (#4) on GitHub. Claude Code watches that pull request and applies the change.
+The app used to live at `zippy-malasada-7512e5.netlify.app`. That copy now shows a **"Derm Path has moved to GitHub"** box:
+1. Tap **Save a full backup** and save the `.dermpath` file to Files. It includes your textbook PDFs and Anki images.
+2. Open the GitHub Pages link in Safari and **Add to Home Screen**.
+3. In the new app, go to **Settings → Import backup…** and pick the file. Then delete the old icon.
 
-To connect a device, go to **Settings → Comment to Claude** and enter the connection code. On the first device, also paste a fine-grained GitHub token that can only access this repository, with **Pull requests** and **Issues** set to read/write. The token is stored on the Netlify site, not in the app. The code and other settings are Netlify environment variables: `FEEDBACK_CODE`, `FEEDBACK_ADMIN`, `FEEDBACK_REPO` and `FEEDBACK_PR`.
+## GitHub connection (comments and sync)
 
-## Publishing updates (Netlify)
+Everything that used to need a server now talks to GitHub directly from the app, with your own token. The token is stored on the device only, never in backups or sync. Set it up in **Settings → GitHub**:
+1. Create a **private** repository called `derm-path-data`. This is only needed for sync.
+2. Create a **fine-grained token**. Give it access to only `Dermatology-` and `derm-path-data`, with **Contents** and **Pull requests** set to read and write.
+3. Paste the token on each device.
 
-The app is hosted at **https://zippy-malasada-7512e5.netlify.app**. `scripts/deploy-netlify.sh` builds the app and uploads it to that Netlify site. It needs a Netlify personal access token: in a Claude Code cloud session the network proxy supplies it, and elsewhere you set `NETLIFY_AUTH_TOKEN`. The GitHub Pages workflow in `.github/workflows/` is still there for when GitHub hosting is available again.
+### Comment to Claude
+
+The **💬** button on every page lets you tap any part of the app and describe a change. The app posts it as a comment on the inbox pull request (#4). Each comment carries a hidden `derm-feedback:<id>` marker. Claude Code watches that pull request and applies the change. It answers with a comment that carries `derm-reply:<id> status:<working|done|declined>`. The app shows those replies under **My comments**. Because the repository is public, only comments by the repository owner or collaborators count.
+
+### Encrypted sync
+
+Sync keeps your iPhone and Mac in step. Records are encrypted on the device with a key made from your username and passphrase (PBKDF2 → AES-GCM). They're stored as files under `vaults/<id>/` in your private `derm-path-data` repository, so GitHub only holds ciphertext. Textbook PDFs and Anki images aren't synced. Add them on each device, or move them with a full backup.
 
 ## Back up your data
 
 Your data lives only in the browser profile you use. Clearing site data, using a private window, or switching browsers or devices will **not** bring it with you.
 
-- **Export:** go to **Settings → Backup & restore → Export all data**. This downloads `derm-path-backup-YYYY-MM-DD.json`, which contains every topic, question, quiz attempt, essay, club entry, protocol and task.
-- **Import:** go to **Settings → Import backup…** and choose a backup file. You'll see a summary first. Confirming **replaces** all current data in this browser.
-- **Moving devices:** export on the old device, then import on the new one.
+- **Export:** go to **Settings → Backup & restore → Export all data**. This downloads `derm-path-backup-YYYY-MM-DD.json` with every topic, question, quiz attempt, essay, club entry, protocol, task and dictionary term.
+- **Full backup:** **Full backup with textbooks & images** saves a `.dermpath` file. It also contains your PDFs and Anki images. Use it to move to a new device or web address.
+- **Import:** go to **Settings → Import backup…** and choose a `.json` or `.dermpath` file. You'll see a summary first. Confirming **replaces** all current data in this browser.
 - Export regularly (weekly is a good habit) and keep the files somewhere synced, such as cloud storage.
 
-The optional Anthropic API key is **not** included in backups. It stays in this browser's `localStorage` only.
-
-Textbook PDFs and Anki images are also left out of backups because they're too large. After restoring on a new device, add your PDFs again and re-import your Anki deck. Re-importing matches cards by their Anki ID, so your progress is kept.
+The optional Anthropic API key and the GitHub token are **not** included in backups.
 
 ## What's inside
 

@@ -28,6 +28,9 @@ export async function updateNow() {
     const regs = (await navigator.serviceWorker?.getRegistrations?.()) ?? [];
     await Promise.all(regs.map((r) => r.unregister()));
     if ('caches' in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    // GitHub Pages lets browsers keep pages for 10 minutes: refresh the page itself so the reload can't pick up the old one
+    const base = import.meta.env.BASE_URL;
+    await Promise.all([base, `${base}index.html`].map((u) => fetch(u, { cache: 'reload' }).catch(() => undefined)));
   } finally {
     window.location.reload();
   }

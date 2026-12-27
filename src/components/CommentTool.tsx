@@ -126,9 +126,7 @@ export default function CommentTool() {
         viewport: `${window.innerWidth}×${window.innerHeight}`,
         version: __APP_VERSION__,
       });
-      if (r.delivery === 'posted') toast('Sent to Claude ✓');
-      else if (r.delivery === 'saved-only') toast('Saved — connect GitHub in Settings so Claude receives it');
-      else toast('Saved, but sending to GitHub failed — check your token in Settings');
+      toast(r.delivery === 'posted' ? 'Sent to Claude ✓' : 'Sending to GitHub failed — check your token in Settings');
       setNote('');
       setPicked(null);
       setMode('off');
@@ -230,9 +228,9 @@ export default function CommentTool() {
       {mode === 'setup' && (
         <Sheet onClose={() => setMode('off')} title="Comment to Claude">
           <p className="text-sm">
-            Tap anywhere in the app, describe a change, and Claude Code applies it. First connect this device in{' '}
+            Tap anywhere in the app, describe a change, and Claude Code applies it. First connect this device to GitHub in{' '}
             <Link to="/settings" className="font-medium text-brand-700 underline dark:text-brand-300" onClick={() => setMode('off')}>
-              Settings → Comment to Claude
+              Settings → GitHub
             </Link>
             .
           </p>

@@ -18,6 +18,14 @@ export default function SyncCard() {
   const [error, setError] = useState<string | null>(null);
   const [confirmOff, setConfirmOff] = useState(false);
   const [confirmErase, setConfirmErase] = useState(false);
+  const [github, setGithubOn] = useState(false);
+
+  useEffect(() => {
+    const load = () => import('../lib/github').then((m) => m.getGithub()).then((c) => setGithubOn(!!c?.dataRepo));
+    void load();
+    window.addEventListener('dermpath-github', load);
+    return () => window.removeEventListener('dermpath-github', load);
+  }, []);
 
   useEffect(() => {
     let off = () => {};
@@ -99,7 +107,7 @@ export default function SyncCard() {
           open={confirmErase}
           title="Delete the synced copy?"
           confirmLabel="Delete synced copy"
-          message="This permanently deletes your encrypted data from the sync service and turns sync off here. Data on each device stays. Other devices will stop syncing."
+          message="This permanently deletes your encrypted data from your GitHub sync repository and turns sync off here. Data on each device stays. Other devices will stop syncing."
           onClose={() => setConfirmErase(false)}
           onConfirm={async () => {
             try {
@@ -119,13 +127,15 @@ export default function SyncCard() {
     <Card title="Sync between devices (end-to-end encrypted)">
       <div className="space-y-4 text-sm">
         <p className="muted">
-          Keep your iPhone and Mac in step. Everything is encrypted on your device with a key made from your username and passphrase before it's uploaded — the sync service only ever stores unreadable data, and your passphrase never leaves your device.
+          Keep your iPhone and Mac in step. Everything is encrypted on your device with a key made from your username and passphrase before it's uploaded, then kept in your own <b>private GitHub repository</b> as unreadable data, and your passphrase never leaves your device.
         </p>
         <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <b>Keep your passphrase safe.</b> Nobody — including the app — can recover it. If you lose it, your devices keep their data but the synced copy can't be opened. Saving it in your iPhone's Passwords app is a good idea.
         </p>
 
-        {step === 'exists' ? (
+        {!github ? (
+          <p className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">First connect GitHub in the <b>GitHub</b> card above — sync stores its encrypted files in your private repository.</p>
+        ) : step === 'exists' ? (
           <div className="space-y-3">
             <p>You already have a synced copy for <b>{user}</b>. What should happen to this device's data?</p>
             <JoinChoice value={joinMode} onChange={setJoinMode} />

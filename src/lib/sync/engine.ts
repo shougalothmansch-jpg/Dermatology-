@@ -14,9 +14,9 @@ import { db, TABLE_NAMES } from '../../db/db';
 import type { SyncHash } from '../../db/types';
 import { fingerprintFrom } from '../pdfFingerprint';
 import { deriveKeys, normalizeUser, open, seal } from './crypto';
+import { GithubError } from '../github';
 
 export const SYNC_TABLES = TABLE_NAMES; // everything in the JSON backup
-const API = `${import.meta.env.BASE_URL}api/sync`;
 const BATCH_BYTES = 2_500_000; // plaintext per upload (compressed + encrypted it stays well under the server limit)
 const COMPACT_AFTER = 40; // change files before making a snapshot
 const LATE_WINDOW = 120_000; // re-check change files this much older than our cursor (server clock skew / slow writes)
@@ -96,17 +96,11 @@ async function api(
   action: string,
   opts: { method?: 'GET' | 'POST'; params?: Record<string, string>; body?: string } = {},
 ): Promise<Response> {
-  const qs = new URLSearchParams({ a: action, ...(opts.params ?? {}) });
   let res: Response;
   try {
-    res = await fetch(`${API}?${qs}`, {
-      method: opts.method ?? 'GET',
-      headers: { 'x-vault': creds.vault, 'x-auth': creds.auth, ...(opts.body ? { 'content-type': 'text/plain' } : {}) },
-      body: opts.body,
-      cache: 'no-store',
-    });
-  } catch {
-    throw new SyncError('Can’t reach the sync service — check your internet connection.', 'offline');
+    res = await (await import('./githubStore')).handle(creds, action, opts.params, opts.body);
+  } catch (e) {
+    throw new SyncError(e instanceof Error ? e.message : 'Sync failed.', e instanceof GithubError && e.status === 0 ? 'offline' : 'github');
   }
   if (!res.ok) {
     const code = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `http-${res.status}`;
@@ -423,9 +417,13 @@ export type EnableResult = { status: 'ok' } | { status: 'exists' } | { status: '
 export async function enableSync(user: string, passphrase: string, mode: 'first' | 'join-replace' | 'join-merge'): Promise<EnableResult> {
   emit({ message: 'Securing your key… (a few seconds)' });
   const keys = await deriveKeys(user, passphrase);
-  const res = await fetch(`${API}?a=hello${mode === 'first' ? '&create=1' : ''}`, { headers: { 'x-vault': keys.vault, 'x-auth': keys.auth }, cache: 'no-store' }).catch(() => {
-    throw new SyncError('Can’t reach the sync service — check your internet connection.', 'offline');
-  });
+  let res: Response;
+  try {
+    res = await (await import('./githubStore')).handle(keys, 'hello', mode === 'first' ? { create: '1' } : {});
+  } catch (e) {
+    emit({ message: undefined });
+    throw new SyncError(e instanceof Error ? e.message : 'Could not reach your sync repository.', 'github');
+  }
   if (res.status === 404) {
     emit({ message: undefined });
     return { status: 'not-found' };
