@@ -4,6 +4,12 @@ import { HashRouter } from 'react-router-dom';
 import App from './App';
 import './index.css';
 
+// Netlify adds a "Powered by" badge on free sites, pinned bottom-right above everything.
+// Mark when it's present so the layout keeps a strip free for it (see --badge-h in index.css).
+const markBadge = () => document.documentElement.classList.toggle('has-nl-badge', !!document.getElementById('nl-badge-frame'));
+new MutationObserver(markBadge).observe(document.body, { childList: true });
+markBadge();
+
 // Ask the browser to keep IndexedDB data rather than evicting it under storage pressure.
 navigator.storage?.persist?.().catch(() => {});
 

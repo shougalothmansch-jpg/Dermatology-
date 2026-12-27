@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { countWords, cx } from '../lib/utils';
+import { applySpokenCommands } from '../lib/voice';
+import MicButton from './MicButton';
 
 const TOOLS: { cmd: string; arg?: string; label: string; title: string; cls?: string }[] = [
   { cmd: 'bold', label: 'B', title: 'Bold (Ctrl+B)', cls: 'font-bold' },
@@ -47,6 +49,59 @@ export default function RichTextEditor({
     onChange(el.innerHTML, countWords(el.innerText));
   };
 
+  // remember where the caret was, so dictation lands there even without focus (no keyboard popping up)
+  const caret = useRef<Range | null>(null);
+  useEffect(() => {
+    const h = () => {
+      const sel = document.getSelection();
+      if (sel?.rangeCount && ref.current?.contains(sel.anchorNode)) caret.current = sel.getRangeAt(0).cloneRange();
+    };
+    document.addEventListener('selectionchange', h);
+    return () => document.removeEventListener('selectionchange', h);
+  }, []);
+
+  const insertSpoken = (said: string) => {
+    // "… new paragraph …" can come in the middle of a phrase: insert piece by piece
+    said.split(/\bnew paragraph\b/i).forEach((part, k) => insertPiece(part, k > 0));
+  };
+
+  const insertPiece = (said: string, startParagraph: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    const { text, newParagraph: np } = applySpokenCommands(said);
+    const newParagraph = np || startParagraph;
+    let range = caret.current && el.contains(caret.current.startContainer) ? caret.current : null;
+    if (!range) {
+      range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+    }
+    if (newParagraph || !el.textContent?.trim()) {
+      const p = document.createElement('p');
+      let block: Node | null = range.startContainer;
+      while (block && block.parentNode !== el) block = block.parentNode;
+      if (block && block !== el) el.insertBefore(p, block.nextSibling);
+      else el.appendChild(p);
+      range = document.createRange();
+      range.setStart(p, 0);
+      if (!text) {
+        p.appendChild(document.createElement('br'));
+        caret.current = range;
+        emit();
+        return;
+      }
+    }
+    if (!text) return;
+    const before = range.startContainer.nodeType === Node.TEXT_NODE ? (range.startContainer.textContent ?? '').slice(0, range.startOffset) : '';
+    const lead = before && !/\s$/.test(before) && !/^[.,;:?!)]/.test(text) ? ' ' : '';
+    const node = document.createTextNode(lead + text);
+    range.insertNode(node);
+    range.setStartAfter(node);
+    range.collapse(true);
+    caret.current = range;
+    emit();
+  };
+
   const exec = (cmd: string, arg?: string) => {
     ref.current?.focus();
     document.execCommand(cmd, false, arg);
@@ -69,6 +124,7 @@ export default function RichTextEditor({
               {t.label}
             </button>
           ))}
+          <MicButton className="ml-auto" label="Dictate" onText={insertSpoken} />
         </div>
       )}
       <div

@@ -3,11 +3,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, setMeta, TABLE_NAMES } from '../db/db';
 import { DEFAULT_NEW_PER_DAY } from '../lib/queue';
 import { formatBytes } from './study/BookFiles';
+import SyncCard from '../components/SyncCard';
+import GithubCard from '../components/GithubCard';
 import { exportAll, importAll, resetAll, validateBackup, type BackupFile } from '../db/backup';
 import { Card, ConfirmDialog, Field, PageHeader } from '../components/ui';
 import { toast } from '../components/Toast';
 import { useAiEnabled, useApiKey, useTheme } from '../lib/settings';
-import { downloadFile, formatDateTime, todayStr } from '../lib/utils';
+import { downloadBlob, downloadFile, formatDateTime, todayStr } from '../lib/utils';
 
 export default function Settings() {
   const [theme, setTheme] = useTheme();
@@ -17,13 +19,15 @@ export default function Settings() {
   const [pending, setPending] = useState<BackupFile | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pendingFull, setPendingFull] = useState<File | null>(null);
+  const [work, setWork] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const newPerDay = useLiveQuery(() => getMeta<number>('newPerDay', DEFAULT_NEW_PER_DAY), []);
   const storage = useLiveQuery(async () => {
     const est = await navigator.storage?.estimate?.();
     const persisted = await navigator.storage?.persisted?.();
-    const [pdfs, images] = await Promise.all([db.bookFiles.count(), db.media.count()]);
+    const [pdfs, images] = await Promise.all([db.pdfs.count(), db.media.count()]);
     return { usage: est?.usage ?? 0, quota: est?.quota ?? 0, persisted: !!persisted, pdfs, images };
   }, []);
   const counts = useLiveQuery(async () => {
@@ -32,15 +36,45 @@ export default function Settings() {
     return out;
   }, []);
 
+  const checkForUpdate = async () => {
+    toast('Checking…');
+    const m = await import('../lib/update');
+    const latest = await m.latestVersion();
+    if (!latest) return toast('Couldn’t check — are you online?');
+    if (latest === __APP_VERSION__) return toast('You have the latest version');
+    toast(`Updating to ${latest.split('·').pop()?.trim()}…`);
+    await m.updateNow();
+  };
+
   const doExport = async () => {
     const backup = await exportAll();
     await downloadFile(`derm-path-backup-${todayStr()}.json`, JSON.stringify(backup, null, 2));
     toast('Backup ready');
   };
 
+  const doExportFull = async () => {
+    setWork('Preparing…');
+    try {
+      const { exportFull, FULL_EXT } = await import('../db/fullBackup');
+      const blob = await exportFull(setWork);
+      setWork(`Ready (${formatBytes(blob.size)}) — choose where to save it`);
+      await downloadBlob(`derm-path-full-${todayStr()}${FULL_EXT}`, blob);
+      toast('Full backup ready');
+    } catch (e) {
+      toast(e instanceof Error ? `Full backup failed: ${e.message}` : 'Full backup failed');
+    } finally {
+      setWork(null);
+    }
+  };
+
   const onFile = async (f: File | undefined) => {
     setImportError(null);
     if (!f) return;
+    if (/\.(dermpath|zip)$/i.test(f.name)) {
+      setPendingFull(f);
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     try {
       const parsed = JSON.parse(await f.text());
       setPending(validateBackup(parsed));
@@ -53,7 +87,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" subtitle={<>App version: <b>{__APP_VERSION__}</b></>} />
 
       <Card title="Appearance">
         <div className="flex gap-2">
@@ -64,6 +98,10 @@ export default function Settings() {
           ))}
         </div>
       </Card>
+
+      <GithubCard />
+      <SyncCard />
+
 
       <Card title="Study">
         <Field label="New cards per day" hint="How many never-studied questions and Anki cards join the “Due today” queue each day (like Anki's daily new-card limit).">
@@ -99,9 +137,14 @@ export default function Settings() {
         )}
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" onClick={doExport}>Export all data (.json)</button>
+          <button className="btn-secondary" disabled={!!work} onClick={doExportFull}>Full backup with textbooks & images</button>
           <button className="btn-secondary" onClick={() => fileRef.current?.click()}>Import backup…</button>
-          <input ref={fileRef} type="file" accept="application/json,text/plain,.json" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" accept="application/json,text/plain,.json,.dermpath,.zip,application/zip,application/octet-stream" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
+        <p className="muted mt-2 text-xs">
+          <b>Full backup</b> (.dermpath) also includes your textbook PDFs and Anki images — use it to move Derm Path to a new device or web address. It can be large; save it to Files or iCloud Drive.
+        </p>
+        {work && <p className="mt-3 rounded-lg bg-brand-50 p-2 text-sm text-brand-900 dark:bg-brand-950 dark:text-brand-100">⏳ {work}</p>}
         {importError && <p className="mt-3 text-sm text-rose-600">{importError}</p>}
         <div className="mt-6 border-t border-slate-200 pt-4 dark:border-slate-800">
           <button className="btn-ghost text-rose-600" onClick={() => setConfirmReset(true)}>Reset all data…</button>
@@ -150,9 +193,13 @@ export default function Settings() {
         )}
       </Card>
 
-      <Card title="About">
-        <p className="muted text-sm">
-          Derm Path stores only your own notes, questions, essays, logs and protocols. It contains no textbook text. Works offline once loaded; no account, no server.
+      <Card title="App version">
+        <p className="text-sm">
+          You have version <b>{__APP_VERSION__}</b>.
+        </p>
+        <button className="btn-secondary mt-3" onClick={checkForUpdate}>Check for updates</button>
+        <p className="muted mt-3 text-xs">
+          Your data stays on this device. Textbook PDFs and Anki images are stored only here and are never uploaded. Works offline once loaded.
         </p>
       </Card>
 
@@ -180,6 +227,37 @@ export default function Settings() {
             toast('Backup restored');
           } catch (e) {
             setImportError(e instanceof Error ? e.message : 'Import failed.');
+          }
+        }}
+      />
+      <ConfirmDialog
+        open={!!pendingFull}
+        title="Restore full backup?"
+        danger
+        confirmLabel="Replace with backup"
+        message={
+          pendingFull && (
+            <>
+              <p>
+                <b>{pendingFull.name}</b> ({formatBytes(pendingFull.size)}) — your data, textbook PDFs and Anki images.
+              </p>
+              <p className="mt-2 font-medium text-rose-600">Everything on this device will be replaced. Keep the app open until it finishes.</p>
+            </>
+          )
+        }
+        onClose={() => setPendingFull(null)}
+        onConfirm={async () => {
+          const f = pendingFull;
+          if (!f) return;
+          setWork('Opening backup…');
+          try {
+            const { importFull } = await import('../db/fullBackup');
+            const r = await importFull(f, setWork);
+            toast(`Restored — ${r.pdfs} textbooks and ${r.media} images. Textbook search rebuilds in the background.`);
+          } catch (e) {
+            setImportError(e instanceof Error ? e.message : 'Restore failed.');
+          } finally {
+            setWork(null);
           }
         }}
       />

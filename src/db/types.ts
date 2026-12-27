@@ -30,11 +30,19 @@ export interface Topic {
   order: number;
   /** textbookId -> chapter reference (free text, e.g. "12" or "12–13") */
   chapters: Record<string, string>;
+  /** where this topic is covered in your PDFs (used to find book quotes and write questions) */
+  pages?: TopicPages[];
   status: TopicStatus;
   /** 0 = unrated, 1–5 */
   confidence: number;
   notes: string;
   updatedAt: string;
+}
+
+export interface TopicPages {
+  fileId: string;
+  from: number; // PDF pages, inclusive
+  to: number;
 }
 
 export type QuestionType = 'mcq' | 'short' | 'anki';
@@ -132,19 +140,42 @@ export interface Essay {
   updatedAt: string;
 }
 
-/** A PDF of (part of) one of your textbooks, stored only on this device. */
+/**
+ * A PDF of (part of) one of your textbooks, stored only on this device.
+ * The bytes live separately in PdfChunk rows so that listing PDFs never
+ * touches the (possibly huge) file data — important for iPhone memory.
+ */
 export interface BookFile {
   id: string;
   textbookId: string;
   name: string; // e.g. "Ch. 8 Psoriasis" or the file name
-  blob: Blob;
   size: number;
+  chunkSize: number;
+  chunkCount: number;
   pageCount: number;
   /** printed page number of PDF page 1 minus 1 (so printed = pdfPage + offset); optional */
   pageOffset?: number;
   hasText: boolean; // false for scanned PDFs without a text layer
   lastPage?: number;
+  /** how many pages' text has been saved for searching (equals pageCount when done) */
+  indexedPages?: number;
+  /** content fingerprint — identical on every device that adds the same PDF (used by sync) */
+  fingerprint?: string;
   addedAt: string;
+}
+
+/** Text of one PDF page, saved so the app can search your books for quotes. */
+export interface PdfPageText {
+  fileId: string;
+  page: number;
+  text: string;
+}
+
+/** One slice (a few MB) of a stored PDF. */
+export interface PdfChunk {
+  fileId: string;
+  index: number;
+  data: ArrayBuffer;
 }
 
 export interface AnkiNotetype {
@@ -157,6 +188,15 @@ export interface AnkiNotetype {
 export interface MediaFile {
   name: string; // file name as referenced on cards
   blob: Blob;
+}
+
+// ---------- Sync (device-only, never synced themselves) ----------
+
+/** What a record looked like at its last sync, to spot local changes. id = `${table}:${primaryKey}` */
+export interface SyncHash {
+  id: string;
+  hash: string; // 'DEL' for a deleted record
+  at: number; // change time (ms) of that version
 }
 
 // ---------- Interest group ----------
@@ -201,4 +241,19 @@ export interface ProtocolTask {
 export interface MetaRow {
   key: string;
   value: unknown;
+}
+
+// ---------- Personal dictionary ----------
+
+export interface Term {
+  id: string;
+  term: string;
+  definition: string;
+  /** the sentence you found it in (from a quiz, Anki card, Foundations or your textbook) */
+  context?: string;
+  /** where you found it, e.g. "Study › Quiz" or "Bolognia, p. 112" */
+  foundIn?: string;
+  topicId?: string;
+  createdAt: string;
+  updatedAt: string;
 }

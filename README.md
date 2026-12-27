@@ -27,7 +27,7 @@ The production build in `dist/` is plain static files that you can host anywhere
 
 ## Use it on iPhone
 
-The app is published to GitHub Pages at **https://shougalothmansch-jpg.github.io/Dermatology-/**. Every push to `main` redeploys it automatically through `.github/workflows/deploy.yml`.
+The app is published with GitHub Pages at **https://shougalothmansch-jpg.github.io/Dermatology-/**. Every push to `main` rebuilds and publishes it (`.github/workflows/deploy.yml`). The app shows an **Update now** bar when a new version is out.
 
 To install it:
 1. Open the link in **Safari**.
@@ -36,24 +36,43 @@ To install it:
 
 Good to know on iPhone:
 - **The Home Screen app and a Safari tab keep separate data.** Pick one, ideally the Home Screen icon, and stick with it.
-- **Exports open the share sheet.** "Export all data" and "Export .md" let you choose **Save to Files**, AirDrop or Mail.
+- **Exports open the share sheet.** Exports let you choose **Save to Files**, AirDrop or Mail.
 - **Import reads from Files.** "Import backup…" opens the Files picker, so you can restore a backup you saved there.
-- **PDFs come from the print view.** Use Share/Print → **Save to Files** (pinch out on the print preview if needed).
 
 One-time setup (already done if the link works): in the GitHub repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+
+### Moving from the old Netlify address
+
+The app used to live at `zippy-malasada-7512e5.netlify.app`. That copy now shows a **"Derm Path has moved to GitHub"** box:
+1. Tap **Save a full backup** and save the `.dermpath` file to Files. It includes your textbook PDFs and Anki images.
+2. Open the GitHub Pages link in Safari and **Add to Home Screen**.
+3. In the new app, go to **Settings → Import backup…** and pick the file. Then delete the old icon.
+
+## GitHub connection (comments and sync)
+
+Everything that used to need a server now talks to GitHub directly from the app, with your own token. The token is stored on the device only, never in backups or sync. Set it up in **Settings → GitHub**:
+1. Create a **private** repository called `derm-path-data`. This is only needed for sync.
+2. Create a **fine-grained token**. Give it access to only `Dermatology-` and `derm-path-data`, with **Contents** and **Pull requests** set to read and write.
+3. Paste the token on each device.
+
+### Comment to Claude
+
+The **💬** button on every page lets you tap any part of the app and describe a change. The app posts it as a comment on the inbox pull request (#4). Each comment carries a hidden `derm-feedback:<id>` marker. Claude Code watches that pull request and applies the change. It answers with a comment that carries `derm-reply:<id> status:<working|done|declined>`. The app shows those replies under **My comments**. Because the repository is public, only comments by the repository owner or collaborators count.
+
+### Encrypted sync
+
+Sync keeps your iPhone and Mac in step. Records are encrypted on the device with a key made from your username and passphrase (PBKDF2 → AES-GCM). They're stored as files under `vaults/<id>/` in your private `derm-path-data` repository, so GitHub only holds ciphertext. Textbook PDFs and Anki images aren't synced. Add them on each device, or move them with a full backup.
 
 ## Back up your data
 
 Your data lives only in the browser profile you use. Clearing site data, using a private window, or switching browsers or devices will **not** bring it with you.
 
-- **Export:** go to **Settings → Backup & restore → Export all data**. This downloads `derm-path-backup-YYYY-MM-DD.json`, which contains every topic, question, quiz attempt, essay, club entry, protocol and task.
-- **Import:** go to **Settings → Import backup…** and choose a backup file. You'll see a summary first. Confirming **replaces** all current data in this browser.
-- **Moving devices:** export on the old device, then import on the new one.
+- **Export:** go to **Settings → Backup & restore → Export all data**. This downloads `derm-path-backup-YYYY-MM-DD.json` with every topic, question, quiz attempt, essay, club entry, protocol, task and dictionary term.
+- **Full backup:** **Full backup with textbooks & images** saves a `.dermpath` file. It also contains your PDFs and Anki images. Use it to move to a new device or web address.
+- **Import:** go to **Settings → Import backup…** and choose a `.json` or `.dermpath` file. You'll see a summary first. Confirming **replaces** all current data in this browser.
 - Export regularly (weekly is a good habit) and keep the files somewhere synced, such as cloud storage.
 
-The optional Anthropic API key is **not** included in backups. It stays in this browser's `localStorage` only.
-
-Textbook PDFs and Anki images are also left out of backups because they're too large. After restoring on a new device, add your PDFs again and re-import your Anki deck. Re-importing matches cards by their Anki ID, so your progress is kept.
+The optional Anthropic API key and the GitHub token are **not** included in backups.
 
 ## What's inside
 
@@ -82,6 +101,11 @@ Textbook PDFs and Anki images are also left out of backups because they're too l
   - **Make questions from a passage:** in **Text** view, select a passage and tap **Make question**. The question is saved with the exact quote and page number, and an **Open page** link takes you back to that page.
   - **Book page numbers:** if a PDF is a chapter, enter the printed page number of its first page so citations show real book pages.
   - **Scanned PDFs** (no text layer) can be read but not quoted.
+- **Topics from your books:** on a PDF in **Study → Textbooks**, tap **Topics from chapters**. The app reads the PDF's bookmarks (its table of contents) and links each chapter to the matching syllabus topic, or creates a new one. You can choose which bookmark level counts as a topic, and review every match before applying. Each topic then knows which pages cover it. You can also add page ranges by hand in the topic editor.
+- **Book quotes after every answer:** after you add a PDF, the app saves its text in the background to make it searchable. When you answer any question (your own, AI-drafted or an Anki card), it shows the best-matching passage from your books, with the book and page.
+  - **Where it looks:** it searches the topic's own chapter first, then all your books.
+  - **Your options:** tap **Use as source** to save the quote with the question, **Next match** to see another, or **✦ Find exact quote with AI** to have Claude pick the exact passage. The AI's quote is checked word-for-word against the book before it's saved.
+  - **No forced matches:** if nothing in your books really matches, it says so rather than showing an unrelated passage.
 - **Anki import:** **Question bank → Import Anki deck** takes an `.apkg` file exported from Anki, in either the old or new format.
   - **Cards keep their look:** images and deck styling come across, and basic, reversed and cloze cards are all supported.
   - **Subdecks become topics:** each subdeck is matched to a syllabus topic with the same name, or gets a new topic under an "Anki: …" section.

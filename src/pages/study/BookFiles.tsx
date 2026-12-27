@@ -5,13 +5,18 @@ import { db } from '../../db/db';
 import type { BookFile, Textbook } from '../../db/types';
 import { ConfirmDialog, Field, Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
-import { nowIso, uid } from '../../lib/utils';
+import { nowIso } from '../../lib/utils';
+import { fingerprintFile } from '../../lib/pdfFingerprint';
+import BookTopics from './BookTopics';
+import type { StudyData } from './useStudyData';
 
 export function formatBytes(n: number) {
   if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
   if (n < 1024 ** 3) return `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
+
+const PDF_CHUNK_SIZE = 4 * 1024 * 1024;
 
 /** Adds PDFs to a textbook. Files are stored only on this device. */
 export async function addPdfs(textbookId: string, files: File[], onStatus: (s: string) => void) {
@@ -25,18 +30,34 @@ export async function addPdfs(textbookId: string, files: File[], onStatus: (s: s
       continue;
     }
     onStatus(`Checking ${f.name}…`);
+    // same book → same id on every device, so synced topics and quotes link up
+    const id = await fingerprintFile(f);
+    const existing = await db.pdfs.get(id);
+    if (existing) {
+      toast(`${f.name} is already added${existing.textbookId === textbookId ? '' : ' under another textbook'}`);
+      continue;
+    }
     try {
       const doc = await openPdf(f);
       const hasText = await detectText(doc);
       const pageCount = doc.numPages;
       await doc.destroy();
-      onStatus(`Saving ${f.name}…`);
-      await db.bookFiles.add({
-        id: uid(),
+      // Save in small pieces so neither saving nor reading ever holds the whole book in memory.
+      const chunkCount = Math.max(1, Math.ceil(f.size / PDF_CHUNK_SIZE));
+      for (let i = 0; i < chunkCount; i++) {
+        onStatus(`Saving ${f.name}… ${Math.round((i / chunkCount) * 100)}%`);
+        const data = await f.slice(i * PDF_CHUNK_SIZE, (i + 1) * PDF_CHUNK_SIZE).arrayBuffer();
+        await db.pdfChunks.put({ fileId: id, index: i, data });
+      }
+      // metadata last, so a half-saved PDF never shows up in the list
+      await db.pdfs.add({
+        id,
         textbookId,
         name: f.name.replace(/\.pdf$/i, ''),
-        blob: f,
         size: f.size,
+        fingerprint: id,
+        chunkSize: PDF_CHUNK_SIZE,
+        chunkCount,
         pageCount,
         hasText,
         addedAt: nowIso(),
@@ -44,20 +65,25 @@ export async function addPdfs(textbookId: string, files: File[], onStatus: (s: s
       added++;
       if (!hasText) toast(`${f.name}: no selectable text (scanned PDF) — you can read it, but quoting and AI questions need text`);
     } catch (e) {
+      await db.pdfChunks.where('fileId').equals(id).delete().catch(() => undefined);
       const quota = e instanceof DOMException && e.name === 'QuotaExceededError';
       toast(quota ? 'Not enough storage on this device for that PDF' : `Could not open ${f.name}`);
     }
   }
   onStatus('');
-  if (added) toast(`Added ${added} PDF${added === 1 ? '' : 's'}`);
+  if (added) {
+    toast(`Added ${added} PDF${added === 1 ? '' : 's'}`);
+    void import('../../lib/bookSearch').then((m) => m.indexPendingPdfs());
+  }
 }
 
-export default function BookFiles({ book }: { book: Textbook }) {
-  const files = useLiveQuery(() => db.bookFiles.where('textbookId').equals(book.id).sortBy('name'), [book.id]);
+export default function BookFiles({ book, data }: { book: Textbook; data: StudyData }) {
+  const files = useLiveQuery(() => db.pdfs.where('textbookId').equals(book.id).sortBy('name'), [book.id]);
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState('');
   const [editing, setEditing] = useState<BookFile | null>(null);
   const [deleting, setDeleting] = useState<BookFile | null>(null);
+  const [topicsFor, setTopicsFor] = useState<BookFile | null>(null);
 
   return (
     <div className="mt-2 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
@@ -92,8 +118,14 @@ export default function BookFiles({ book }: { book: Textbook }) {
                 {f.pageCount} pp · {formatBytes(f.size)}
                 {!f.hasText && ' · scanned'}
               </span>
+              <button className="btn-ghost btn-sm" onClick={() => setTopicsFor(f)}>Topics from chapters</button>
               <button className="btn-ghost btn-sm" onClick={() => setEditing(f)}>Edit</button>
               <button className="btn-ghost btn-sm text-rose-600" onClick={() => setDeleting(f)} aria-label="Remove PDF">✕</button>
+              {f.hasText && (f.indexedPages ?? 0) < f.pageCount && (
+                <div className="basis-full text-xs text-brand-700 dark:text-brand-300">
+                  Making searchable for book quotes… {Math.round(((f.indexedPages ?? 0) / f.pageCount) * 100)}% (keep the app open)
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -101,6 +133,7 @@ export default function BookFiles({ book }: { book: Textbook }) {
         !status && <p className="muted mt-1 text-xs">Add the whole book or individual chapters. They stay on this device and are not included in backups.</p>
       )}
       {editing && <FileEditor file={editing} onClose={() => setEditing(null)} />}
+      {topicsFor && <BookTopics data={data} file={topicsFor} onClose={() => setTopicsFor(null)} />}
       <ConfirmDialog
         open={!!deleting}
         title="Remove PDF?"
@@ -108,7 +141,17 @@ export default function BookFiles({ book }: { book: Textbook }) {
         confirmLabel="Remove"
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
-          if (deleting) await db.bookFiles.delete(deleting.id);
+          if (deleting) {
+            const id = deleting.id;
+            await db.transaction('rw', [db.pdfs, db.pdfChunks, db.pdfPages, db.topics], async () => {
+              await db.pdfChunks.where('fileId').equals(id).delete();
+              await db.pdfPages.where('fileId').equals(id).delete();
+              await db.topics.toCollection().modify((t) => {
+                if (t.pages?.some((p) => p.fileId === id)) t.pages = t.pages.filter((p) => p.fileId !== id);
+              });
+              await db.pdfs.delete(id);
+            });
+          }
           toast('PDF removed');
         }}
       />
@@ -121,7 +164,7 @@ function FileEditor({ file, onClose }: { file: BookFile; onClose: () => void }) 
   const [printedFirst, setPrintedFirst] = useState(file.pageOffset !== undefined ? String(file.pageOffset + 1) : '');
   const save = async () => {
     const n = parseInt(printedFirst, 10);
-    await db.bookFiles.update(file.id, { name: name.trim() || file.name, pageOffset: isNaN(n) ? undefined : n - 1 });
+    await db.pdfs.update(file.id, { name: name.trim() || file.name, pageOffset: isNaN(n) ? undefined : n - 1 });
     onClose();
   };
   return (

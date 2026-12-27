@@ -4,6 +4,9 @@ import type {
   Attempt,
   BookFile,
   ClubEntry,
+  PdfChunk,
+  PdfPageText,
+  SyncHash,
   Essay,
   EssayPrompt,
   MediaFile,
@@ -12,6 +15,7 @@ import type {
   ProtocolTask,
   Question,
   Section,
+  Term,
   Textbook,
   Topic,
 } from './types';
@@ -36,9 +40,15 @@ export class DermPathDB extends Dexie {
   protocols!: Table<Protocol, string>;
   protocolTasks!: Table<ProtocolTask, string>;
   meta!: Table<MetaRow, string>;
-  bookFiles!: Table<BookFile, string>;
+  pdfs!: Table<BookFile, string>;
+  pdfChunks!: Table<PdfChunk, [string, number]>;
+  pdfPages!: Table<PdfPageText, [string, number]>;
+  syncHashes!: Table<SyncHash, string>;
+  /** device-only settings and keys (e.g. the sync key), never synced or backed up */
+  device!: Table<{ id: string; [k: string]: unknown }, string>;
   ankiNotetypes!: Table<AnkiNotetype, string>;
   media!: Table<MediaFile, string>;
+  terms!: Table<Term, string>;
 
   constructor() {
     super('derm-path');
@@ -60,6 +70,23 @@ export class DermPathDB extends Dexie {
       bookFiles: 'id, textbookId',
       ankiNotetypes: 'id',
       media: 'name',
+    });
+    // v3: PDFs move to chunked storage. The old single-blob table is dropped without
+    // being read (reading huge blobs is what crashed Safari); PDFs must be re-added.
+    this.version(3).stores({
+      bookFiles: null,
+      pdfs: 'id, textbookId',
+      pdfChunks: '[fileId+index], fileId',
+    });
+    this.version(4).stores({
+      pdfPages: '[fileId+page], fileId',
+    });
+    this.version(5).stores({
+      syncHashes: 'id',
+      device: 'id',
+    });
+    this.version(6).stores({
+      terms: 'id, term, updatedAt',
     });
     this.on('populate', (tx) => {
       const seed = buildSeed();
@@ -87,10 +114,11 @@ export const TABLE_NAMES = [
   'protocolTasks',
   'meta',
   'ankiNotetypes',
+  'terms',
 ] as const;
 
 /** Large binary tables kept out of the JSON backup (PDFs and deck images). */
-export const BINARY_TABLES = ['bookFiles', 'media'] as const;
+export const BINARY_TABLES = ['pdfs', 'pdfChunks', 'pdfPages', 'media'] as const;
 export const ALL_TABLES = [...TABLE_NAMES, ...BINARY_TABLES] as const;
 export type TableName = (typeof TABLE_NAMES)[number];
 

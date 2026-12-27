@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useNavigate } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { Question } from '../../db/types';
 import { ConfirmDialog, Empty } from '../../components/ui';
 import AnkiCardView from '../../components/AnkiCardView';
-import SourceQuote from '../../components/SourceQuote';
+import BookQuote from '../../components/BookQuote';
 import AnkiImport from './AnkiImport';
+import BatchGenerate from './BatchGenerate';
 import { toast } from '../../components/Toast';
 import { useAiEnabled } from '../../lib/settings';
 import { formatDate, pct, todayStr } from '../../lib/utils';
@@ -14,6 +16,7 @@ import QuestionForm from './QuestionForm';
 import { TopicSelect, type StudyData } from './useStudyData';
 
 export default function QuestionBank({ data }: { data: StudyData }) {
+  const navigate = useNavigate();
   const questions = useLiveQuery(() => db.questions.orderBy('createdAt').reverse().toArray(), []);
   const [topicId, setTopicId] = useState('');
   const [textbookId, setTextbookId] = useState('');
@@ -24,6 +27,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [batch, setBatch] = useState(false);
   const [shown, setShown] = useState(50);
   const [aiEnabled] = useAiEnabled();
   const today = todayStr();
@@ -34,7 +38,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
       (q) =>
         (!topicId || q.topicId === topicId) &&
         (!textbookId || q.textbookId === textbookId) &&
-        (!type || q.type === type || (type === 'sourced' && !!q.source)) &&
+        (!type || q.type === type || (type === 'sourced' && !!q.source) || (type === 'ai' && !!q.tags?.includes('ai-draft')) || (type === 'auto' && !!q.tags?.includes('auto'))) &&
         (!s || q.stem.toLowerCase().includes(s) || q.explanation.toLowerCase().includes(s)),
     );
   }, [questions, topicId, textbookId, type, search]);
@@ -56,9 +60,13 @@ export default function QuestionBank({ data }: { data: StudyData }) {
           <option value="short">Short answer</option>
           <option value="anki">Anki cards</option>
           <option value="sourced">From my textbooks</option>
+          <option value="ai">AI-drafted</option>
+          <option value="auto">Auto (free)</option>
         </select>
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => setImporting(true)}>⇪ Import Anki deck</button>
+          <button className="btn-secondary" onClick={() => navigate('/study?tab=foundations')}>🧱 Foundations</button>
+          <button className="btn-secondary" onClick={() => setBatch(true)}>✦ Generate for all chapters</button>
           {aiEnabled && <button className="btn-secondary" onClick={() => setGenerating(true)}>✦ Generate questions</button>}
           <button className="btn-primary" onClick={() => setEditing('new')}>+ New question</button>
         </div>
@@ -85,6 +93,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
                       <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{topic?.name ?? 'Unknown topic'}</span>
                       {book && <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{book.shortName}{q.chapter && ` ch. ${q.chapter}`}</span>}
                       {q.tags?.includes('ai-draft') && <span className="badge bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">AI-drafted</span>}
+                      {q.tags?.includes('auto') && <span className="badge bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">Auto</span>}
                     </div>
                     <div className={isOpen ? 'whitespace-pre-wrap text-sm' : 'line-clamp-2 text-sm'}>{q.stem}</div>
                   </button>
@@ -114,7 +123,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
                     ) : (
                       <p className="mb-2 whitespace-pre-wrap"><b>Answer:</b> {q.answer}</p>
                     )}
-                    {q.source && <div className="mb-2"><SourceQuote source={q.source} /></div>}
+                    <div className="mb-2"><BookQuote question={q} topic={data.topicById.get(q.topicId)} /></div>
                     {q.explanation && <p className="muted whitespace-pre-wrap">{q.explanation}</p>}
                     <div className="mt-3 flex gap-2">
                       <button className="btn-secondary btn-sm" onClick={() => setEditing(q)}>Edit</button>
@@ -134,6 +143,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
       )}
 
       {importing && <AnkiImport onClose={() => setImporting(false)} />}
+      {batch && <BatchGenerate data={data} onClose={() => setBatch(false)} />}
       {editing && <QuestionForm data={data} question={editing === 'new' ? null : editing} defaultTopicId={topicId || undefined} onClose={() => setEditing(null)} />}
       {generating && <GenerateQuestions data={data} defaultTopicId={topicId || undefined} onClose={() => setGenerating(false)} />}
       <ConfirmDialog

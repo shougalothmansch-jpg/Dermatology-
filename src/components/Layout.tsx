@@ -2,6 +2,11 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useTheme } from '../lib/settings';
 import { cx } from '../lib/utils';
 import { ToastHost } from './Toast';
+import SafariNotice from './SafariNotice';
+import UpdateBanner from './UpdateBanner';
+import MovedBanner from './MovedBanner';
+import CommentTool from './CommentTool';
+import TermPicker from './TermPicker';
 
 const LOGO = `${import.meta.env.BASE_URL}favicon.svg`;
 
@@ -10,6 +15,7 @@ const NAV = [
   { to: '/study', label: 'Study', icon: '✎' },
   { to: '/club', label: 'Interest Group', short: 'Club', icon: '◇' },
   { to: '/research', label: 'Research', icon: '▤' },
+  { to: '/terms', label: 'Dictionary', short: 'Terms', icon: 'Aa' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
 ];
 
@@ -62,21 +68,24 @@ export default function Layout() {
         </button>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 md:pb-10 lg:px-10">
+      <main className="min-w-0 flex-1 px-4 pb-[calc(6rem+var(--badge-h))] pt-5 sm:px-6 md:pb-[calc(2.5rem+var(--badge-h))] lg:px-10">
         <div className="mx-auto max-w-6xl">
+          <MovedBanner />
+          <UpdateBanner />
+          <SafariNotice />
           <Outlet />
         </div>
       </main>
 
       {/* Bottom nav (mobile) */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900 md:hidden">
+      <nav className="no-print fixed inset-x-0 bottom-[var(--badge-h)] z-30 grid grid-cols-6 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900 md:hidden">
         {NAV.map((n) => (
           <NavLink
             key={n.to}
             to={n.to}
             end={n.end}
             className={({ isActive }) =>
-              cx('flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium', isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-500')
+              cx('flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-medium', isActive ? 'text-brand-600 dark:text-brand-300' : 'text-slate-500')
             }
           >
             <span className="text-base" aria-hidden>{n.icon}</span>
@@ -84,6 +93,8 @@ export default function Layout() {
           </NavLink>
         ))}
       </nav>
+      <TermPicker />
+      <CommentTool />
       <ToastHost />
     </div>
   );
