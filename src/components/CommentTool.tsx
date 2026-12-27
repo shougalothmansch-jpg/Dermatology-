@@ -21,13 +21,8 @@ export default function CommentTool() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [code, setCodeState] = useState<string | null | undefined>(undefined);
   const location = useLocation();
   const box = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    import('../lib/feedback').then((m) => m.getCode()).then(setCodeState);
-  }, [mode]);
 
   // close when navigating away
   useEffect(() => {
@@ -139,14 +134,17 @@ export default function CommentTool() {
 
   const start = async () => {
     // read fresh: the device may have just been connected in Settings
-    const c = await (await import('../lib/feedback')).getCode();
-    setCodeState(c);
+    let c: string | null;
+    try {
+      c = await (await import('../lib/feedback')).getCode();
+    } catch {
+      toast('Couldn’t open comments — check your internet connection and try again');
+      return;
+    }
     if (!c) return setMode('setup');
     setPicked(null);
     setMode('picking');
   };
-
-  if (code === undefined) return null;
 
   return (
     <div data-comment-ui className="no-print">
