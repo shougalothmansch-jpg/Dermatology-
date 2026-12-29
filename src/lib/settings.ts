@@ -1,3 +1,4 @@
+import { IN_ARTIFACT } from './platform';
 import { useEffect, useState } from 'react';
 
 const KEYS = {
@@ -58,15 +59,19 @@ export function useTheme(): [Theme, (t: Theme) => void] {
   return [currentTheme(), setTheme];
 }
 
-export function useApiKey() {
-  return useSetting(KEYS.apiKey);
+// Inside Claude, drafting asks Claude itself: no key, always on.
+const BUILT_IN = 'claude-built-in';
+
+export function useApiKey(): [string | null, (v: string | null) => void] {
+  const [v, set] = useSetting(KEYS.apiKey);
+  return IN_ARTIFACT ? [BUILT_IN, () => undefined] : [v, set];
 }
 
 export function useAiEnabled(): [boolean, (v: boolean) => void] {
   const [v, set] = useSetting(KEYS.aiEnabled);
-  return [v === 'true', (b) => set(b ? 'true' : null)];
+  return IN_ARTIFACT ? [true, () => undefined] : [v === 'true', (b) => set(b ? 'true' : null)];
 }
 
 export function getApiKey(): string | null {
-  return read(KEYS.apiKey);
+  return IN_ARTIFACT ? BUILT_IN : read(KEYS.apiKey);
 }

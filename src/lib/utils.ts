@@ -1,3 +1,5 @@
+import { IN_ARTIFACT, saveViaClaude } from './platform';
+import { toast } from '../components/Toast';
 export function uid(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -81,6 +83,10 @@ function triggerDownload(filename: string, blob: Blob) {
  * it downloads normally.
  */
 export async function downloadFile(filename: string, content: string, mime = 'application/json') {
+  if (IN_ARTIFACT) {
+    if (!(await saveViaClaude(filename, content))) toast('Not saved');
+    return;
+  }
   const blob = new Blob([content], { type: mime });
   if (isIOS() && typeof navigator.share === 'function' && typeof File !== 'undefined') {
     // iOS shares text/plain more reliably than other text types
@@ -100,6 +106,10 @@ export async function downloadFile(filename: string, content: string, mime = 'ap
 
 /** Saves a large file: the share sheet on iPhone/iPad (→ Save to Files), a download elsewhere. */
 export async function downloadBlob(filename: string, blob: Blob) {
+  if (IN_ARTIFACT) {
+    if (!(await saveViaClaude(filename, blob))) toast('Not saved');
+    return;
+  }
   if (isIOS() && typeof navigator.share === 'function' && typeof File !== 'undefined') {
     const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
     if (navigator.canShare?.({ files: [file] })) {

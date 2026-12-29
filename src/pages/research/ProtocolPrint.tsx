@@ -1,3 +1,20 @@
+import { IN_ARTIFACT, saveViaClaude } from '../../lib/platform';
+
+/** The protocol as one self-contained HTML file (styles inlined), for printing outside Claude. */
+async function saveStandalone(name: string) {
+  const art = document.querySelector('article.print-area');
+  if (!art) return;
+  let css = '';
+  for (const sh of Array.from(document.styleSheets)) {
+    try {
+      css += Array.from(sh.cssRules).map((r) => r.cssText).join('\n');
+    } catch {
+      /* ignore */
+    }
+  }
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${document.title.replace(/</g, '&lt;')}</title><style>${css}</style></head><body style="background:#fff">${art.outerHTML}</body></html>`;
+  await saveViaClaude(name, html);
+}
 import { useEffect } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useParams } from 'react-router-dom';
@@ -24,8 +41,17 @@ export default function ProtocolPrint() {
     <div className="min-h-screen bg-slate-100 py-6 dark:bg-slate-950 print:bg-white print:py-0">
       <div className="no-print mx-auto mb-4 flex max-w-3xl flex-wrap items-center gap-2 px-4">
         <Link to={`/research/${p.id}`} className="btn-ghost">← Back to editor</Link>
-        <span className="muted text-sm">Use “Save as PDF” in the print dialog.</span>
-        <button className="btn-primary ml-auto" onClick={() => window.print()}>Print / Save as PDF</button>
+        {IN_ARTIFACT ? (
+          <>
+            <span className="muted text-sm">Save it, then open the file and print it or save it as a PDF.</span>
+            <button className="btn-primary ml-auto" onClick={() => void saveStandalone(`${p.id} protocol.html`)}>Save as a file</button>
+          </>
+        ) : (
+          <>
+            <span className="muted text-sm">Use “Save as PDF” in the print dialog.</span>
+            <button className="btn-primary ml-auto" onClick={() => window.print()}>Print / Save as PDF</button>
+          </>
+        )}
       </div>
       <article className="print-area mx-auto max-w-3xl bg-white px-8 py-10 text-slate-900 shadow-sm sm:px-12 print:max-w-none print:shadow-none">
         <header className="mb-8 border-b-2 border-slate-900 pb-4">

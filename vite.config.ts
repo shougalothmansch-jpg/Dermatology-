@@ -5,7 +5,10 @@ import { execSync } from 'node:child_process';
 
 // BASE_PATH is set by the GitHub Pages workflow (e.g. "/Dermatology-/").
 // Locally it defaults to "/".
-const base = process.env.BASE_PATH || '/';
+// VITE_TARGET=artifact builds the Claude artifact: relative paths, no offline service worker
+// (Claude hosts it and reloads it on each new version).
+const ARTIFACT = process.env.VITE_TARGET === 'artifact';
+const base = ARTIFACT ? './' : process.env.BASE_PATH || '/';
 
 // Shown in Settings so you can tell which version is installed, e.g. "2026-11-09 04:40 · 595d514".
 function gitShort() {
@@ -30,6 +33,7 @@ export default defineConfig({
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: APP_VERSION }) });
       },
     },
+    !ARTIFACT &&
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { canListen, dictate } from '../lib/voice';
+import { IN_ARTIFACT } from '../lib/platform';
 import { cx } from '../lib/utils';
 import { toast } from './Toast';
 
@@ -8,6 +9,12 @@ import { toast } from './Toast';
  * saying right now shows under the button.
  */
 export default function MicButton({ onText, className, label = 'Speak' }: { onText: (text: string) => void; className?: string; label?: string }) {
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    const f = () => rerender((n) => n + 1);
+    window.addEventListener('dermpath-caps', f);
+    return () => window.removeEventListener('dermpath-caps', f);
+  }, []);
   const [on, setOn] = useState(false);
   const [interim, setInterim] = useState('');
   const stop = useRef<(() => void) | null>(null);
@@ -39,6 +46,8 @@ export default function MicButton({ onText, className, label = 'Speak' }: { onTe
     });
   };
 
+  // inside Claude, dictation is offered only in some views (e.g. Chrome or the desktop app)
+  if (IN_ARTIFACT && !canListen()) return null;
   return (
     <span className={cx('inline-flex flex-col items-start', className)}>
       <button

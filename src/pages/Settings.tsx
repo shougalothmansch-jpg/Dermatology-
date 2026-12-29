@@ -5,6 +5,8 @@ import { DEFAULT_NEW_PER_DAY } from '../lib/queue';
 import { formatBytes } from './study/BookFiles';
 import SyncCard from '../components/SyncCard';
 import GithubCard from '../components/GithubCard';
+import ClaudeSyncCard from '../components/ClaudeSyncCard';
+import { IN_ARTIFACT } from '../lib/platform';
 import { exportAll, importAll, resetAll, validateBackup, type BackupFile } from '../db/backup';
 import { Card, ConfirmDialog, Field, PageHeader } from '../components/ui';
 import { toast } from '../components/Toast';
@@ -89,8 +91,14 @@ export default function Settings() {
     <div className="space-y-5">
       <PageHeader eyebrow={`Version ${__APP_VERSION__}`} title="Settings" />
 
-      <GithubCard />
-      <SyncCard />
+      {IN_ARTIFACT ? (
+        <ClaudeSyncCard />
+      ) : (
+        <>
+          <GithubCard />
+          <SyncCard />
+        </>
+      )}
 
 
       <Card title="Study">
@@ -118,7 +126,7 @@ export default function Settings() {
 
       <Card title="Backup & restore">
         <p className="muted mb-4 text-sm">
-          All data lives only in this browser (IndexedDB). Export a backup regularly — clearing site data or switching browsers/devices will not carry it over.
+          {IN_ARTIFACT ? 'Your study data syncs through your Claude account, but textbook PDFs and Anki images are kept only on this device. A full backup now and then keeps everything safe.' : 'All data lives only in this browser (IndexedDB). Export a backup regularly — clearing site data or switching browsers/devices will not carry it over.'}
         </p>
         {counts && (
           <div className="muted mb-4 text-xs">
@@ -151,6 +159,11 @@ export default function Settings() {
         </div>
       </Card>
 
+      {IN_ARTIFACT ? (
+        <Card title="Question drafting">
+          <p className="muted text-sm">“Generate questions” asks Claude directly — no API key needed. It uses your own Claude plan’s usage.</p>
+        </Card>
+      ) : (
       <Card title="AI question drafting (optional)">
         <label className="mb-4 flex items-center gap-3 text-sm">
           <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />
@@ -192,7 +205,9 @@ export default function Settings() {
           </div>
         )}
       </Card>
+      )}
 
+      {!IN_ARTIFACT && (
       <Card title="App version">
         <p className="text-sm">
           You have version <b>{__APP_VERSION__}</b>.
@@ -202,6 +217,7 @@ export default function Settings() {
           Your data stays on this device. Textbook PDFs and Anki images are stored only here and are never uploaded. Works offline once loaded.
         </p>
       </Card>
+      )}
 
       <ConfirmDialog
         open={!!pending}

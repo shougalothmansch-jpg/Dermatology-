@@ -12,7 +12,7 @@ import { TopicSelect, type StudyData } from './useStudyData';
 import MicButton, { appendSpoken } from '../../components/MicButton';
 import { toast } from '../../components/Toast';
 import { stripHtml } from '../../lib/anki/template';
-import { canListen, canSpeak, forSpeech, listenOnce, matchCommand, matchOption, speak, stopListening, stopSpeaking, unlockSpeech } from '../../lib/voice';
+import { canListenHandsFree as canListen, canSpeak, forSpeech, listenOnce, matchCommand, matchOption, speak, stopListening, stopSpeaking, unlockSpeech } from '../../lib/voice';
 
 export type QuizMode = 'due' | 'topic' | 'textbook' | 'mixed' | 'weak';
 

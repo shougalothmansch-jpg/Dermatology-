@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import Icon from './Icon';
+import { IN_ARTIFACT } from '../lib/platform';
 import { useTheme } from '../lib/settings';
 import { cx } from '../lib/utils';
 import { ToastHost } from './Toast';
@@ -70,9 +71,13 @@ export default function Layout() {
 
       <main className="min-w-0 flex-1 px-5 pb-[calc(7rem+var(--badge-h))] pt-3 sm:px-8 md:pb-[calc(3rem+var(--badge-h))] md:pt-10 lg:px-14">
         <div className="mx-auto max-w-5xl">
-          <MovedBanner />
-          <UpdateBanner />
-          <SafariNotice />
+          {!IN_ARTIFACT && (
+            <>
+              <MovedBanner />
+              <UpdateBanner />
+              <SafariNotice />
+            </>
+          )}
           <Outlet />
         </div>
       </main>
@@ -94,7 +99,8 @@ export default function Layout() {
         ))}
       </nav>
       <TermPicker />
-      <CommentTool />
+      {/* inside Claude, comments use Claude's own Comment button above the app */}
+      {!IN_ARTIFACT && <CommentTool />}
       <ToastHost />
     </div>
   );

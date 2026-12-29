@@ -9,10 +9,11 @@
  */
 import { Zip, ZipPassThrough } from 'fflate';
 import { db } from './db';
+import { IN_ARTIFACT } from '../lib/platform';
 import { exportAll, importAll, validateBackup, type BackupFile } from './backup';
 import type { BookFile, MediaFile } from './types';
 
-export const FULL_EXT = '.dermpath';
+export const FULL_EXT = IN_ARTIFACT ? '.zip' : '.dermpath'; // Claude only saves common file types
 
 export async function exportFull(onProgress?: (text: string) => void): Promise<Blob> {
   const parts: BlobPart[] = [];

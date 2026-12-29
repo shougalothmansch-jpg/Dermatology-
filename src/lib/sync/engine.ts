@@ -14,7 +14,11 @@ import { db, TABLE_NAMES } from '../../db/db';
 import type { SyncHash } from '../../db/types';
 import { fingerprintFrom } from '../pdfFingerprint';
 import { deriveKeys, normalizeUser, open, seal } from './crypto';
+import { IN_ARTIFACT } from '../platform';
 import { GithubError } from '../github';
+
+/** Where the encrypted files live: your GitHub repository, or (inside Claude) Claude's private storage. */
+const store = () => (IN_ARTIFACT ? import('./dbStore') : import('./githubStore'));
 
 export const SYNC_TABLES = TABLE_NAMES; // everything in the JSON backup
 const BATCH_BYTES = 2_500_000; // plaintext per upload (compressed + encrypted it stays well under the server limit)
@@ -98,9 +102,9 @@ async function api(
 ): Promise<Response> {
   let res: Response;
   try {
-    res = await (await import('./githubStore')).handle(creds, action, opts.params, opts.body);
+    res = await (await store()).handle(creds, action, opts.params, opts.body);
   } catch (e) {
-    throw new SyncError(e instanceof Error ? e.message : 'Sync failed.', e instanceof GithubError && e.status === 0 ? 'offline' : 'github');
+    throw new SyncError(e instanceof Error ? e.message : 'Sync failed.', (e instanceof GithubError && e.status === 0) || (e as { offline?: boolean })?.offline ? 'offline' : 'github');
   }
   if (!res.ok) {
     const code = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `http-${res.status}`;
@@ -419,7 +423,7 @@ export async function enableSync(user: string, passphrase: string, mode: 'first'
   const keys = await deriveKeys(user, passphrase);
   let res: Response;
   try {
-    res = await (await import('./githubStore')).handle(keys, 'hello', mode === 'first' ? { create: '1' } : {});
+    res = await (await store()).handle(keys, 'hello', mode === 'first' ? { create: '1' } : {});
   } catch (e) {
     emit({ message: undefined });
     throw new SyncError(e instanceof Error ? e.message : 'Could not reach your sync repository.', 'github');
@@ -479,4 +483,26 @@ export function startAutoSync() {
     void syncNow().catch(() => undefined);
   });
   window.addEventListener('online', tick);
+}
+
+/**
+ * Inside Claude: sync turns itself on — your Claude account is the "username",
+ * so there's nothing to type. The first device uploads; others pick up the synced copy.
+ */
+export async function autoEnableInClaude(): Promise<void> {
+  if (!IN_ARTIFACT || (await loadState())) return;
+  const { userId } = await import('../platform');
+  const id = await userId();
+  if (!id) return;
+  const user = `claude-${id}`;
+  const pass = `derm-path/${id}`;
+  try {
+    const r = await enableSync(user, pass, 'first');
+    if (r.status !== 'exists') return;
+    // already synced from another device: use that copy, or combine if this device has its own work
+    const own = (await db.questions.count()) + (await db.essays.count()) + (await db.attempts.count()) + (await db.terms.count());
+    await enableSync(user, pass, own > 0 ? 'join-merge' : 'join-replace');
+  } catch (e) {
+    emit({ lastError: e instanceof Error ? e.message : 'Sync couldn’t start.' });
+  }
 }

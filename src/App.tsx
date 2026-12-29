@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import { IN_ARTIFACT, loadCaps } from './lib/platform';
 import Dashboard from './pages/Dashboard';
 import { LearnPage, LibraryPage, StudyRedirect, WritePage } from './pages/Section';
 import MorePage from './pages/More';
@@ -16,7 +17,13 @@ export default function App() {
   useEffect(() => {
     const t = setTimeout(() => void import('./lib/bookSearch').then((m) => m.indexPendingPdfs()), 1500);
     // keep devices in step (only does anything once sync is turned on in Settings)
-    void import('./lib/sync/engine').then((m) => m.startAutoSync());
+    void import('./lib/sync/engine').then(async (m) => {
+      if (IN_ARTIFACT) {
+        await loadCaps();
+        await m.autoEnableInClaude();
+      }
+      m.startAutoSync();
+    });
     return () => clearTimeout(t);
   }, []);
   return (

@@ -1,3 +1,4 @@
+import { cap, IN_ARTIFACT } from './platform';
 /**
  * Voice: speech-to-text (the browser's built-in recogniser, on iPhone that's
  * Apple's dictation service) and text-to-speech (system voices, on-device).
@@ -11,8 +12,14 @@ function Ctor(): (new () => Rec) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export const canListen = () => !!Ctor();
-export const canSpeak = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
+// Inside Claude the page has no microphone of its own: Claude's dictation and voice stand in.
+const dictCap = () => (IN_ARTIFACT ? cap('dictation') : null);
+const ttsCap = () => (IN_ARTIFACT ? cap('tts') : null);
+
+export const canListen = () => (IN_ARTIFACT ? !!dictCap() : !!Ctor());
+/** Listening without a tap each time (hands-free quiz). Claude's dictation needs a tap to start. */
+export const canListenHandsFree = () => !IN_ARTIFACT && !!Ctor();
+export const canSpeak = () => (IN_ARTIFACT ? !!ttsCap() || (typeof window !== 'undefined' && 'speechSynthesis' in window) : typeof window !== 'undefined' && 'speechSynthesis' in window);
 
 /** Medical English; keep the phone's own English variant if it has one. */
 export function voiceLang(): string {
@@ -23,6 +30,7 @@ export function voiceLang(): string {
 let current: Rec | null = null;
 
 export function stopListening() {
+  if (IN_ARTIFACT) void dictCap()?.stop?.().catch(() => undefined);
   try {
     current?.abort();
   } catch {
@@ -36,6 +44,30 @@ export function stopListening() {
  * while you speak. Restarts itself if the phone stops after a pause, until stop() is called.
  */
 export function dictate(h: { onFinal: (text: string) => void; onInterim?: (text: string) => void; onEnd?: (error?: string) => void }): () => void {
+  const d = dictCap();
+  if (IN_ARTIFACT && d) {
+    // must start straight from the tap, nothing awaited before it
+    let ended = false;
+    const offs = [
+      d.onPartial(({ text }: { text: string }) => h.onInterim?.(text)),
+      d.onFinal(({ text }: { text: string }) => h.onFinal(text.trim())),
+      d.onState(({ state, reason }: { state: string; reason?: string }) => {
+        if (state === 'idle' && !ended) {
+          ended = true;
+          offs.forEach((f: () => void) => f());
+          h.onInterim?.('');
+          h.onEnd?.(reason === 'not_granted' ? 'denied' : reason && !['stopped', 'viewer_stopped', 'hidden'].includes(reason) ? 'error' : undefined);
+        }
+      }),
+    ];
+    d.start().catch((e: { code?: string }) => {
+      if (ended) return;
+      ended = true;
+      offs.forEach((f: () => void) => f());
+      h.onEnd?.(e?.code === 'not_granted' ? 'denied' : e?.code === 'dismissed' || e?.code === 'stopped' ? undefined : 'error');
+    });
+    return () => void d.stop().catch(() => undefined);
+  }
   const C = Ctor();
   if (!C) {
     h.onEnd?.('unsupported');
@@ -136,6 +168,8 @@ export function listenOnce(timeoutMs = 9000): Promise<string | null> {
 
 /** Reads text aloud; resolves when finished (or cancelled). */
 export function speak(text: string): Promise<void> {
+  const t = ttsCap();
+  if (t && text.trim()) return t.speak(text.slice(0, 2000)).catch(() => undefined);
   if (!canSpeak() || !text.trim()) return Promise.resolve();
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
@@ -160,7 +194,8 @@ export function speak(text: string): Promise<void> {
 }
 
 export function stopSpeaking() {
-  if (canSpeak()) speechSynthesis.cancel();
+  ttsCap()?.stop?.();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
 /** Spoken punctuation and layout commands for dictating essays. */
@@ -234,7 +269,7 @@ export function matchCommand(said: string): Spoken {
 
 /** iPhone only lets a page start speaking from a tap: call this inside the tap that turns voice on. */
 export function unlockSpeech() {
-  if (!canSpeak()) return;
+  if (ttsCap() || !('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(' ');
   u.volume = 0;
   speechSynthesis.speak(u);

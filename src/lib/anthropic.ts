@@ -1,4 +1,20 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { cap, IN_ARTIFACT } from './platform';
+
+/** Inside Claude: ask Claude directly (no API key) and get JSON back. */
+async function askClaude<T>(prompt: string, schema: object, tier: 'default' | 'complex'): Promise<T> {
+  const sample = cap('sample');
+  if (!sample) throw new Error('Asking Claude isn’t available in this view.');
+  try {
+    return (await sample.json(`${prompt}\n\nReply with only a JSON value matching this JSON Schema:\n${JSON.stringify(schema)}`, { modelTier: tier })) as T;
+  } catch (e) {
+    const code = (e as { code?: string })?.code;
+    throw new Error(code === 'rate_limited' ? 'Claude is busy — wait a moment and try again.' : code === 'not_granted' ? 'Asking Claude was turned off for this app.' : 'Claude couldn’t answer — please try again.');
+  }
+}
+
+/** Whether question drafting can run here: inside Claude it always can (no key needed). */
+export const aiBuiltIn = () => IN_ARTIFACT && !!cap('sample');
 
 export interface DraftQuestion {
   stem: string;
@@ -49,7 +65,6 @@ export async function generateQuestions(opts: {
   sourceText?: string;
   sourceLabel?: string;
 }): Promise<DraftQuestion[]> {
-  const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
 
   const common = [
     `Topic: ${opts.topic} (section: ${opts.section}).`,
@@ -81,6 +96,11 @@ export async function generateQuestions(opts: {
         .filter(Boolean)
         .join('\n');
 
+  if (IN_ARTIFACT) {
+    const parsed = await askClaude<{ questions: DraftQuestion[] }>(prompt, SCHEMA, 'complex');
+    return tidy(parsed.questions ?? []);
+  }
+  const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
   // streamed: textbook page ranges can make long requests
   const response = await client.beta.messages
     .stream({
@@ -109,7 +129,11 @@ export async function generateQuestions(opts: {
   } catch {
     throw new Error('Could not read the generated questions. Please try again.');
   }
-  return (parsed.questions ?? [])
+  return tidy(parsed.questions ?? []);
+}
+
+function tidy(qs: DraftQuestion[]): DraftQuestion[] {
+  return qs
     .filter((q) => q.stem && Array.isArray(q.options) && q.options.length >= 2)
     .map((q) => ({
       ...q,
@@ -127,7 +151,6 @@ export async function findQuote(opts: {
   answer: string;
   pages: { ref: string; text: string }[];
 }): Promise<{ ref: string; quote: string } | null> {
-  const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
   const prompt = [
     'Below are pages from the reader\'s own textbooks, each starting with a [ref] marker, and a study question with its answer.',
     'Find the passage on these pages that best supports the answer.',
@@ -140,6 +163,17 @@ export async function findQuote(opts: {
     ...opts.pages.map((p) => `[${p.ref}]\n${p.text}`),
     '</pages>',
   ].join('\n');
+  const QUOTE_SCHEMA = {
+    type: 'object',
+    properties: { found: { type: 'boolean' }, ref: { type: 'string' }, quote: { type: 'string' } },
+    required: ['found', 'ref', 'quote'],
+    additionalProperties: false,
+  };
+  if (IN_ARTIFACT) {
+    const r = await askClaude<{ found: boolean; ref: string; quote: string }>(prompt, QUOTE_SCHEMA, 'default');
+    return r?.found && r.quote ? { ref: r.ref, quote: r.quote } : null;
+  }
+  const client = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
   const response = await client.beta.messages
     .stream({
       model: 'claude-opus-5-5',

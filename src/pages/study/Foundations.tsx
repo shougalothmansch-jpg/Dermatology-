@@ -191,6 +191,7 @@ function LessonRunner({ data, topicId, onExit }: { data: StudyData; topicId: str
 
   const top = useRef<HTMLDivElement>(null);
   const retries = useRef(new Map<string, number>());
+  const [sureRestart, setSureRestart] = useState(false);
   useEffect(() => {
     top.current?.scrollIntoView({ block: 'nearest' });
   }, [i]);
@@ -245,14 +246,20 @@ function LessonRunner({ data, topicId, onExit }: { data: StudyData; topicId: str
         <button
           className="btn-ghost text-xs"
           onClick={() => {
-            if (!confirm('Start this topic again from the definition?')) return;
+            // pop-up questions don't work inside Claude: ask for a second tap instead
+            if (!sureRestart) {
+              setSureRestart(true);
+              setTimeout(() => setSureRestart(false), 4000);
+              return;
+            }
+            setSureRestart(false);
             resetProgress(topicId);
             const fresh = { done: [], known: [], updatedAt: '' };
             setProgress(fresh);
             begin(lesson, fresh);
           }}
         >
-          ↺ Start over
+          {sureRestart ? 'Tap again to start over' : '↺ Start over'}
         </button>
       </div>
 

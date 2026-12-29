@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { HashRouter } from 'react-router-dom';
+import { HashRouter, MemoryRouter } from 'react-router-dom';
+import { IN_ARTIFACT, loadCaps } from './lib/platform';
 import App from './App';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/fraunces';
@@ -14,11 +15,19 @@ markBadge();
 
 // Ask the browser to keep IndexedDB data rather than evicting it under storage pressure.
 navigator.storage?.persist?.().catch(() => {});
+void loadCaps();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
+    {IN_ARTIFACT ? (
+      // Claude keeps the address bar for itself: pages are tracked inside the app
+      <MemoryRouter>
+        <App />
+      </MemoryRouter>
+    ) : (
+      <HashRouter>
+        <App />
+      </HashRouter>
+    )}
   </React.StrictMode>,
 );
