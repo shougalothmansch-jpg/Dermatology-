@@ -167,6 +167,33 @@ export interface BookFile {
 }
 
 /** Text of one PDF page, saved so the app can search your books for quotes. */
+export type ConferenceStatus = 'Interested' | 'Planning' | 'Registered' | 'Attended' | 'Skipped';
+export type ConferenceRole = 'Attendee' | 'Poster' | 'Oral presentation' | 'Speaker' | 'Organiser';
+
+export interface Conference {
+  id: string;
+  name: string;
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string;
+  location?: string;
+  online?: boolean;
+  website?: string;
+  status: ConferenceStatus;
+  role?: ConferenceRole;
+  abstractDeadline?: string;
+  earlyBirdDeadline?: string;
+  registrationDeadline?: string;
+  /** what you're submitting or presenting */
+  abstractTitle?: string;
+  cmeHours?: number;
+  cost?: string;
+  notes?: string;
+  /** after attending: what you learned */
+  takeaways?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PdfPageText {
   fileId: string;
   page: number;

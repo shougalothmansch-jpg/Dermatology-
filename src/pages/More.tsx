@@ -4,8 +4,9 @@ import { PageHeader } from '../components/ui';
 
 const ITEMS = [
   { to: '/research', icon: 'research', title: 'Research', text: 'Systematic review protocols in PROSPERO format.' },
+  { to: '/conferences', icon: 'conference', title: 'Conferences', text: 'Upcoming meetings, abstract deadlines, CME and takeaways.' },
   { to: '/club', icon: 'club', title: 'Interest group', text: 'Meetings, journal clubs, hours and reflections.' },
-  { to: '/settings', icon: 'settings', title: 'Settings', text: 'GitHub & sync, backups, appearance, updates.' },
+  { to: '/settings', icon: 'settings', title: 'Settings', text: 'Sync, backups, appearance.' },
 ];
 
 export default function MorePage() {

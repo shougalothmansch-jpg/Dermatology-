@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import Icon from '../components/Icon';
 import DailyQuote, { useDisplayName } from '../components/DailyQuote';
+import { daysUntilDate, nextDeadline } from './Conferences';
 import { ProgressBar } from '../components/ui';
 import { completionPct } from '../lib/prospero';
 import { useDueCounts } from '../lib/queue';
@@ -31,6 +32,7 @@ export default function Dashboard() {
   const lastBook = useLiveQuery(async () => (await db.pdfs.toArray()).filter((f) => f.readAt).sort((a, b) => (b.readAt! > a.readAt! ? 1 : -1))[0] ?? null, []);
   const protocols = useLiveQuery(() => db.protocols.orderBy('updatedAt').reverse().toArray(), []);
   const termCount = useLiveQuery(() => db.terms.count(), []);
+  const conferences = useLiveQuery(() => db.conferences.toArray(), []);
   const week = useLiveQuery(() => db.attempts.where('date').aboveOrEqual(new Date(Date.now() - 7 * 86400000).toISOString()).toArray(), []);
 
   if (!data.loaded || !counts || totalQuestions === undefined || lastBook === undefined || !protocols || !week || termCount === undefined) return null;
@@ -103,6 +105,13 @@ export default function Dashboard() {
           ) : (
             <Row to="/write" eyebrow="Writing" title="Write your first essay" meta="Type or dictate a long answer" />
           )}
+          {conferences && (() => {
+            const d = nextDeadline(conferences);
+            if (!d) return null;
+            const n = daysUntilDate(d.date);
+            if (n > 45) return null;
+            return <Row to="/conferences" eyebrow="Conference deadline" title={d.c.name} meta={`${d.label} ${n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`}`} />;
+          })()}
           {activeProtocol && <Row to={`/research/${activeProtocol.id}`} eyebrow="Research" title={activeProtocol.name} meta={`${completionPct(activeProtocol.fields)}% of the protocol written`} />}
         </div>
       </section>

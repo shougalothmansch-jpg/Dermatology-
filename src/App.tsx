@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import { LearnPage, LibraryPage, StudyRedirect, WritePage } from './pages/Section';
 import MorePage from './pages/More';
 import ClubPage from './pages/club/ClubPage';
+import ConferencesPage from './pages/Conferences';
 import ResearchPage from './pages/research/ResearchPage';
 import ProtocolEditor from './pages/research/ProtocolEditor';
 import ProtocolPrint from './pages/research/ProtocolPrint';
@@ -46,6 +47,7 @@ export default function App() {
         <Route path="study" element={<StudyRedirect />} />
         <Route path="read/:fileId" element={<Reader />} />
         <Route path="club" element={<ClubPage />} />
+        <Route path="conferences" element={<ConferencesPage />} />
         <Route path="research" element={<ResearchPage />} />
         <Route path="research/:id" element={<ProtocolEditor />} />
         <Route path="terms" element={<StudyRedirect />} />

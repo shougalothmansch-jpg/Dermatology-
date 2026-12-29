@@ -17,7 +17,7 @@ export const NAV = [
   { to: '/learn', label: 'Learn', icon: 'learn' },
   { to: '/library', label: 'Library', icon: 'library' },
   { to: '/write', label: 'Write', icon: 'write' },
-  { to: '/more', label: 'More', icon: 'more', also: ['/research', '/club', '/settings'] },
+  { to: '/more', label: 'More', icon: 'more', also: ['/research', '/club', '/conferences', '/settings'] },
 ];
 
 export default function Layout() {
