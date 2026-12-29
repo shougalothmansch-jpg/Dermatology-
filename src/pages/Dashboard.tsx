@@ -47,7 +47,7 @@ export default function Dashboard() {
       <header className="mt-2">
         <div className="eyebrow mb-2">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
         <h1 className="h1">
-          {greeting}, {name || 'Dr. Shoug'}.
+          {greeting}, {name || 'Dr. Shoug'} <span className="text-brand-600 dark:text-brand-400" aria-hidden>♥</span>
         </h1>
       </header>
 
