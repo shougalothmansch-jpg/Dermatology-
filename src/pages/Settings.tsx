@@ -6,6 +6,7 @@ import { formatBytes } from './study/BookFiles';
 import SyncCard from '../components/SyncCard';
 import GithubCard from '../components/GithubCard';
 import ClaudeSyncCard from '../components/ClaudeSyncCard';
+import { setDisplayName, useDisplayName } from '../components/DailyQuote';
 import { IN_ARTIFACT } from '../lib/platform';
 import { exportAll, importAll, resetAll, validateBackup, type BackupFile } from '../db/backup';
 import { Card, ConfirmDialog, Field, PageHeader } from '../components/ui';
@@ -122,6 +123,10 @@ export default function Settings() {
             </button>
           ))}
         </div>
+        <label className="mt-4 block text-sm">
+          <span className="label mb-1 block">What the greeting calls you</span>
+          <NameInput />
+        </label>
       </Card>
 
       <Card title="Backup & restore">
@@ -291,4 +296,10 @@ export default function Settings() {
       />
     </div>
   );
+}
+
+function NameInput() {
+  const name = useDisplayName();
+  if (name === undefined) return null;
+  return <input className="input max-w-xs" defaultValue={name || 'Dr. Shoug'} onBlur={(e) => void setDisplayName(e.target.value)} />;
 }

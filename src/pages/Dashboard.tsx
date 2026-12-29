@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import Icon from '../components/Icon';
+import DailyQuote, { useDisplayName } from '../components/DailyQuote';
 import { ProgressBar } from '../components/ui';
 import { completionPct } from '../lib/prospero';
 import { useDueCounts } from '../lib/queue';
@@ -23,6 +24,7 @@ function Row({ to, eyebrow, title, meta }: { to: string; eyebrow: string; title:
 
 export default function Dashboard() {
   const data = useStudyData();
+  const name = useDisplayName();
   const counts = useDueCounts();
   const totalQuestions = useLiveQuery(() => db.questions.count(), []);
   const lastEssay = useLiveQuery(() => db.essays.orderBy('createdAt').last(), []);
@@ -44,8 +46,12 @@ export default function Dashboard() {
     <div className="space-y-8">
       <header className="mt-2">
         <div className="eyebrow mb-2">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-        <h1 className="h1">{greeting}.</h1>
+        <h1 className="h1">
+          {greeting}, {name || 'Dr. Shoug'}.
+        </h1>
       </header>
+
+      <DailyQuote />
 
       {/* the one thing to do now */}
       <section className="relative overflow-hidden rounded-[1.75rem] bg-slate-900 p-7 text-slate-50 shadow-lift dark:bg-slate-900 dark:ring-1 dark:ring-slate-800 sm:p-9">
