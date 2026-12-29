@@ -306,5 +306,5 @@ export default function Settings() {
 function NameInput() {
   const name = useDisplayName();
   if (name === undefined) return null;
-  return <input className="input max-w-xs" defaultValue={name || 'Dr. Shoug'} onBlur={(e) => void setDisplayName(e.target.value)} />;
+  return <input className="input max-w-xs" defaultValue={name || 'Dr. Shoug'} onChange={(e) => void setDisplayName(e.target.value)} />;
 }

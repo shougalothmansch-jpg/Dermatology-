@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter, MemoryRouter } from 'react-router-dom';
 import { IN_ARTIFACT, loadCaps } from './lib/platform';
+import { watchSavedTheme } from './lib/settings';
 import App from './App';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/fraunces';
@@ -16,6 +17,7 @@ markBadge();
 // Ask the browser to keep IndexedDB data rather than evicting it under storage pressure.
 navigator.storage?.persist?.().catch(() => {});
 void loadCaps();
+watchSavedTheme();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

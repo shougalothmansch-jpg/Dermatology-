@@ -47,6 +47,21 @@ export function currentTheme(): Theme {
 export function setTheme(t: Theme) {
   document.documentElement.classList.toggle('dark', t === 'dark');
   write(KEYS.theme, t);
+  // also kept with your synced data, so it stays after Claude reloads the app and follows you to other devices
+  void import('../db/db').then((m) => m.setMeta('theme', t));
+}
+
+/** On start, and whenever sync brings a change: use the saved theme. */
+export function watchSavedTheme() {
+  void import('dexie').then(({ liveQuery }) =>
+    import('../db/db').then((m) =>
+      liveQuery(() => m.getMeta<Theme | null>('theme', null)).subscribe((t) => {
+        if (!t || t === currentTheme()) return;
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        write(KEYS.theme, t);
+      }),
+    ),
+  );
 }
 
 export function useTheme(): [Theme, (t: Theme) => void] {
