@@ -7,6 +7,7 @@ import { ConfirmDialog, Field, Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
 import { nowIso } from '../../lib/utils';
 import { fingerprintFile } from '../../lib/pdfFingerprint';
+import { IN_ARTIFACT } from '../../lib/platform';
 import BookTopics from './BookTopics';
 import type { StudyData } from './useStudyData';
 
@@ -20,6 +21,7 @@ const PDF_CHUNK_SIZE = 4 * 1024 * 1024;
 
 /** Adds PDFs to a textbook. Files are stored only on this device. */
 export async function addPdfs(textbookId: string, files: File[], onStatus: (s: string) => void) {
+  const newIds: string[] = [];
   onStatus('Preparing…');
   const { openPdf, detectText } = await import('../../lib/pdf');
   void navigator.storage?.persist?.();
@@ -63,6 +65,7 @@ export async function addPdfs(textbookId: string, files: File[], onStatus: (s: s
         addedAt: nowIso(),
       });
       added++;
+      newIds.push(id);
       if (!hasText) toast(`${f.name}: no selectable text (scanned PDF) — you can read it, but quoting and AI questions need text`);
     } catch (e) {
       await db.pdfChunks.where('fileId').equals(id).delete().catch(() => undefined);
@@ -74,6 +77,16 @@ export async function addPdfs(textbookId: string, files: File[], onStatus: (s: s
   if (added) {
     toast(`Added ${added} PDF${added === 1 ? '' : 's'}`);
     void import('../../lib/bookSearch').then((m) => m.indexPendingPdfs());
+    if (IN_ARTIFACT) {
+      // keep it permanently in Claude, so it survives and reaches your other devices
+      const { upload } = await import('../../lib/pdfCloud');
+      for (const id of newIds) {
+        onStatus('Saving to Claude so it’s kept permanently…');
+        const ok = await upload(id);
+        if (!ok) toast('Saved on this device, but couldn’t save it to Claude — it will try again later');
+      }
+      onStatus('');
+    }
   }
 }
 
@@ -130,14 +143,14 @@ export default function BookFiles({ book, data }: { book: Textbook; data: StudyD
           ))}
         </ul>
       ) : (
-        !status && <p className="muted mt-1 text-xs">Add the whole book or individual chapters. They stay on this device and are not included in backups.</p>
+        !status && <p className="muted mt-1 text-xs">Add the whole book or individual chapters. {IN_ARTIFACT ? 'They’re kept permanently in Claude and appear on all your devices.' : 'They stay on this device and are not included in backups.'}</p>
       )}
       {editing && <FileEditor file={editing} onClose={() => setEditing(null)} />}
       {topicsFor && <BookTopics data={data} file={topicsFor} onClose={() => setTopicsFor(null)} />}
       <ConfirmDialog
         open={!!deleting}
         title="Remove PDF?"
-        message={<>Remove “{deleting?.name}” from this device? Questions you made from it keep their quotes, but “Open page” links to it will stop working.</>}
+        message={<>Remove “{deleting?.name}” {IN_ARTIFACT ? 'from all your devices' : 'from this device'}? Questions you made from it keep their quotes, but “Open page” links to it will stop working.</>}
         confirmLabel="Remove"
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
@@ -151,6 +164,7 @@ export default function BookFiles({ book, data }: { book: Textbook; data: StudyD
               });
               await db.pdfs.delete(id);
             });
+            if (IN_ARTIFACT) void import('../../lib/pdfCloud').then((m) => m.forgetPdfs([id]));
           }
           toast('PDF removed');
         }}

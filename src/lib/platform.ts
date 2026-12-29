@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const IN_ARTIFACT = import.meta.env.VITE_TARGET === 'artifact';
 
-type Caps = { db: any; user: any; downloads: any; dictation: any; tts: any; sample: any };
+type Caps = { db: any; user: any; downloads: any; dictation: any; tts: any; sample: any; assets: any };
 const caps: Partial<Caps> = {};
 let loaded: Promise<void> | null = null;
 
@@ -24,7 +24,7 @@ export function loadCaps(): Promise<void> {
   loaded ??= (async () => {
     // the runtime may attach window.claude a moment after the page starts
     for (let i = 0; i < 40 && !(window as any).claude?.use; i++) await new Promise((r) => setTimeout(r, 100));
-    const names: (keyof Caps)[] = ['db', 'user', 'downloads', 'dictation', 'tts', 'sample'];
+    const names: (keyof Caps)[] = ['db', 'user', 'downloads', 'dictation', 'tts', 'sample', 'assets'];
     await Promise.all(names.map(async (n) => (caps[n] = await use(n))));
     window.dispatchEvent(new CustomEvent('dermpath-caps'));
   })();

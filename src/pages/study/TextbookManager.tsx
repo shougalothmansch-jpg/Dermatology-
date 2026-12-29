@@ -4,7 +4,8 @@ import type { Textbook } from '../../db/types';
 import { Card, ConfirmDialog, Empty, Field, Modal } from '../../components/ui';
 import { toast } from '../../components/Toast';
 import { uid } from '../../lib/utils';
-import BookFiles from './BookFiles';
+import { IN_ARTIFACT } from '../../lib/platform';
+import BookFiles, { addPdfs } from './BookFiles';
 import { moveItem } from './TopicMap';
 import type { StudyData } from './useStudyData';
 
@@ -20,7 +21,7 @@ export default function TextbookManager({ data }: { data: StudyData }) {
       actions={<button className="btn-primary" onClick={() => setEditing('new')}>+ Add textbook</button>}
     >
       <p className="muted mb-4 text-sm">
-        Link topics to chapters, and add your own PDFs of each book to read them here, quote passages in your questions, and generate questions from specific pages. PDFs stay on this device only.
+        Link topics to chapters, and add your own PDFs of each book to read them here, quote passages in your questions, and generate questions from specific pages. {IN_ARTIFACT ? 'PDFs are kept permanently in Claude and appear on all your devices.' : 'PDFs stay on this device only.'}
       </p>
       {data.textbooks.length === 0 ? (
         <Empty title="No textbooks yet" />
@@ -65,6 +66,7 @@ export default function TextbookManager({ data }: { data: StudyData }) {
             });
             await db.questions.where('textbookId').equals(id).modify({ textbookId: undefined });
           });
+          if (IN_ARTIFACT) void import('../../lib/pdfCloud').then((m) => m.forgetPdfs(fileIds));
           toast('Textbook deleted');
         }}
       />
@@ -76,11 +78,15 @@ function TextbookEditor({ book, count, onClose }: { book: Textbook | null; count
   const [name, setName] = useState(book?.name ?? '');
   const [shortName, setShortName] = useState(book?.shortName ?? '');
   const [edition, setEdition] = useState(book?.edition ?? '');
+  const [files, setFiles] = useState<File[]>([]);
+  const [status, setStatus] = useState('');
   const save = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || status) return;
     const sn = shortName.trim() || name.trim().split(' ')[0];
+    let id = book?.id;
     if (book) await db.textbooks.update(book.id, { name: name.trim(), shortName: sn, edition: edition.trim() });
-    else await db.textbooks.add({ id: uid(), name: name.trim(), shortName: sn, edition: edition.trim(), order: count });
+    else await db.textbooks.add({ id: (id = uid()), name: name.trim(), shortName: sn, edition: edition.trim(), order: count });
+    if (files.length && id) await addPdfs(id, files, setStatus);
     onClose();
   };
   return (
@@ -91,7 +97,7 @@ function TextbookEditor({ book, count, onClose }: { book: Textbook | null; count
       footer={
         <>
           <button className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!name.trim()} onClick={save}>Save</button>
+          <button className="btn-primary" disabled={!name.trim() || !!status} onClick={save}>{status ? 'Saving…' : 'Save'}</button>
         </>
       }
     >
@@ -99,6 +105,14 @@ function TextbookEditor({ book, count, onClose }: { book: Textbook | null; count
         <Field label="Full name"><input className="input" autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Short name" hint="Shown in compact lists, e.g. “Bolognia”."><input className="input" value={shortName} onChange={(e) => setShortName(e.target.value)} /></Field>
         <Field label="Edition (optional)"><input className="input" value={edition} onChange={(e) => setEdition(e.target.value)} placeholder="e.g. 5th ed." /></Field>
+        <Field label="PDF of the book (optional)" hint={IN_ARTIFACT ? 'The whole book or single chapters. Kept permanently in Claude and available on all your devices.' : 'The whole book or single chapters. Kept on this device.'}>
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 px-4 py-3 text-sm hover:border-brand-400 dark:border-slate-700">
+            <span className="btn-secondary btn-sm pointer-events-none">Choose PDF…</span>
+            <span className="muted min-w-0 flex-1 truncate">{files.length ? files.map((f) => f.name).join(', ') : 'No file chosen'}</span>
+            <input type="file" accept="application/pdf,.pdf" multiple className="sr-only" aria-label="PDF of the book" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+          </label>
+        </Field>
+        {status && <p className="muted text-sm">{status}</p>}
       </div>
     </Modal>
   );

@@ -29,7 +29,7 @@ export default function ClaudeSyncCard() {
         )}
       </p>
       {s.lastError && !s.running && <p className="mt-2 text-sm text-rose-600">{s.lastError}</p>}
-      <p className="muted mt-2 text-xs">Kept privately in your Claude account and encrypted. Textbook PDFs and Anki images stay on each device — add them on each, or move them with a full backup.</p>
+      <p className="muted mt-2 text-xs">Kept privately in your Claude account and encrypted. Textbook PDFs are kept in Claude too and download to each device by themselves. Anki images stay on the device you imported them on.</p>
       {s.enabled && (
         <button
           className="btn-secondary btn-sm mt-3"

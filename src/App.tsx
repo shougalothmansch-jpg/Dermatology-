@@ -21,6 +21,15 @@ export default function App() {
       if (IN_ARTIFACT) {
         await loadCaps();
         await m.autoEnableInClaude();
+        // textbook PDFs: keep them in Claude and fetch ones added on other devices
+        const pdf = await import('./lib/pdfCloud');
+        const run = () => void pdf.dropForgotten().then(pdf.syncPdfs);
+        run();
+        let was = false;
+        m.onSyncStatus((st) => {
+          if (was && !st.running) run();
+          was = st.running;
+        });
       }
       m.startAutoSync();
     });

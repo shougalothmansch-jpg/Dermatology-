@@ -131,7 +131,7 @@ export default function Settings() {
 
       <Card title="Backup & restore">
         <p className="muted mb-4 text-sm">
-          {IN_ARTIFACT ? 'Your study data syncs through your Claude account, but textbook PDFs and Anki images are kept only on this device. A full backup now and then keeps everything safe.' : 'All data lives only in this browser (IndexedDB). Export a backup regularly — clearing site data or switching browsers/devices will not carry it over.'}
+          {IN_ARTIFACT ? 'Your study data and textbook PDFs are kept in your Claude account. Anki images stay on this device, so a full backup now and then keeps everything safe.' : 'All data lives only in this browser (IndexedDB). Export a backup regularly — clearing site data or switching browsers/devices will not carry it over.'}
         </p>
         {counts && (
           <div className="muted mb-4 text-xs">
