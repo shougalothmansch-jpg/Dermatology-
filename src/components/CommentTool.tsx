@@ -154,9 +154,11 @@ export default function CommentTool() {
           onClick={start}
           aria-label={unread ? `Comment to Claude (${unread} new ${unread === 1 ? 'reply' : 'replies'})` : 'Comment to Claude'}
           title="Comment to Claude"
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--badge-h))] right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-brand-600 text-lg text-white shadow-lg ring-2 ring-white/70 hover:bg-brand-700 dark:bg-brand-500 dark:ring-slate-900 md:bottom-[calc(1.25rem+var(--badge-h))] md:right-5"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--badge-h))] right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 text-slate-50 shadow-lift transition-transform hover:scale-105 hover:bg-brand-700 dark:bg-slate-100 dark:text-slate-900 md:bottom-[calc(1.25rem+var(--badge-h))] md:right-5"
         >
-          💬
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12Z" />
+          </svg>
           {unread > 0 && (
             <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900">
               {unread}

@@ -87,17 +87,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Settings" subtitle={<>App version: <b>{__APP_VERSION__}</b></>} />
-
-      <Card title="Appearance">
-        <div className="flex gap-2">
-          {(['light', 'dark'] as const).map((t) => (
-            <button key={t} className={theme === t ? 'btn-primary' : 'btn-secondary'} onClick={() => setTheme(t)}>
-              {t === 'light' ? '☀ Light' : '☾ Dark'}
-            </button>
-          ))}
-        </div>
-      </Card>
+      <PageHeader eyebrow={`Version ${__APP_VERSION__}`} title="Settings" />
 
       <GithubCard />
       <SyncCard />
@@ -114,6 +104,16 @@ export default function Settings() {
             onChange={(e) => void setMeta('newPerDay', Math.max(0, Number(e.target.value) || 0))}
           />
         </Field>
+      </Card>
+
+      <Card title="Appearance">
+        <div className="flex gap-2">
+          {(['light', 'dark'] as const).map((t) => (
+            <button key={t} className={theme === t ? 'btn-primary' : 'btn-secondary'} onClick={() => setTheme(t)}>
+              {t === 'light' ? '☀ Light' : '☾ Dark'}
+            </button>
+          ))}
+        </div>
       </Card>
 
       <Card title="Backup & restore">

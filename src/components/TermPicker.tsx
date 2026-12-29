@@ -215,7 +215,7 @@ export function TermEditor({ draft, onClose }: { draft: TermDraft | Term; onClos
             <textarea className="input min-h-[60px] text-sm" value={context} onChange={(e) => setContext(e.target.value)} placeholder="Optional" />
           </Field>
           <Field label="Found in">
-            <input className="input text-sm" value={foundIn} onChange={(e) => setFoundIn(e.target.value)} placeholder="e.g. Study › Quiz, or Bolognia p. 112" />
+            <input className="input text-sm" value={foundIn} onChange={(e) => setFoundIn(e.target.value)} placeholder="e.g. Learn › Review, or Bolognia p. 112" />
           </Field>
         </div>
       </Modal>

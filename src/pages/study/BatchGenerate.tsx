@@ -246,7 +246,7 @@ export default function BatchGenerate({ data, onClose }: { data: StudyData; onCl
         <div className="space-y-2 text-sm">
           <p>No topics are linked to textbook pages yet.</p>
           <p className="muted">
-            Go to <b>Study → Textbooks</b>, tap <b>Topics from chapters</b> on each PDF, and apply. Then come back here.
+            Go to <b>Library → Textbooks</b>, tap <b>Topics from chapters</b> on each PDF, and apply. Then come back here.
           </p>
         </div>
       ) : !jobs ? (

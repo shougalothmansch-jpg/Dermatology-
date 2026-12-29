@@ -65,7 +65,7 @@ export default function QuestionBank({ data }: { data: StudyData }) {
         </select>
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => setImporting(true)}>⇪ Import Anki deck</button>
-          <button className="btn-secondary" onClick={() => navigate('/study?tab=foundations')}>🧱 Foundations</button>
+          <button className="btn-secondary" onClick={() => navigate('/learn?tab=foundations')}>🧱 Foundations</button>
           <button className="btn-secondary" onClick={() => setBatch(true)}>✦ Generate for all chapters</button>
           {aiEnabled && <button className="btn-secondary" onClick={() => setGenerating(true)}>✦ Generate questions</button>}
           <button className="btn-primary" onClick={() => setEditing('new')}>+ New question</button>

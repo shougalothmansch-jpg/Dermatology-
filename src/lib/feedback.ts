@@ -197,7 +197,7 @@ export function describeElement(el: Element) {
 
 export function pageName(): string {
   const title = firstLine(document.querySelector('main h1')?.textContent) || 'Derm Path';
-  const tab = [...document.querySelectorAll('main button')].find((b) => /border-brand-600|border-brand-400/.test(b.className) && b.className.includes('border-b-2'));
+  const tab = document.querySelector('main [data-tabs] button[aria-pressed="true"]');
   return tab ? `${title} › ${firstLine(tab.textContent, 40)}` : title;
 }
 

@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
-import StudyPage from './pages/study/StudyPage';
+import { LearnPage, LibraryPage, StudyRedirect, WritePage } from './pages/Section';
+import MorePage from './pages/More';
 import ClubPage from './pages/club/ClubPage';
 import ResearchPage from './pages/research/ResearchPage';
 import ProtocolEditor from './pages/research/ProtocolEditor';
 import ProtocolPrint from './pages/research/ProtocolPrint';
 import Settings from './pages/Settings';
 import Reader from './pages/study/Reader';
-import Dictionary from './pages/Dictionary';
 
 export default function App() {
   // finish saving any PDF text that wasn't done last time (used to find book quotes)
@@ -23,12 +23,16 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
-        <Route path="study" element={<StudyPage />} />
+        <Route path="learn" element={<LearnPage />} />
+        <Route path="library" element={<LibraryPage />} />
+        <Route path="write" element={<WritePage />} />
+        <Route path="more" element={<MorePage />} />
+        <Route path="study" element={<StudyRedirect />} />
         <Route path="read/:fileId" element={<Reader />} />
         <Route path="club" element={<ClubPage />} />
         <Route path="research" element={<ResearchPage />} />
         <Route path="research/:id" element={<ProtocolEditor />} />
-        <Route path="terms" element={<Dictionary />} />
+        <Route path="terms" element={<StudyRedirect />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
