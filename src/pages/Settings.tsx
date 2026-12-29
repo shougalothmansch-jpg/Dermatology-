@@ -6,6 +6,7 @@ import { formatBytes } from './study/BookFiles';
 import SyncCard from '../components/SyncCard';
 import GithubCard from '../components/GithubCard';
 import ClaudeSyncCard from '../components/ClaudeSyncCard';
+import { LogoPicker } from '../components/Logo';
 import { setDisplayName, useDisplayName } from '../components/DailyQuote';
 import { IN_ARTIFACT } from '../lib/platform';
 import { exportAll, importAll, resetAll, validateBackup, type BackupFile } from '../db/backup';
@@ -122,6 +123,10 @@ export default function Settings() {
               {t === 'light' ? '☀ Light' : '☾ Dark'}
             </button>
           ))}
+        </div>
+        <div className="mt-4">
+          <span className="label mb-2 block">Logo</span>
+          <LogoPicker />
         </div>
         <label className="mt-4 block text-sm">
           <span className="label mb-1 block">What the greeting calls you</span>

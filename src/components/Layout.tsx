@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import Icon from './Icon';
+import Logo from './Logo';
 import { IN_ARTIFACT } from '../lib/platform';
 import { useTheme } from '../lib/settings';
 import { cx } from '../lib/utils';
@@ -10,7 +11,6 @@ import MovedBanner from './MovedBanner';
 import CommentTool from './CommentTool';
 import TermPicker from './TermPicker';
 
-const LOGO = `${import.meta.env.BASE_URL}favicon.svg`;
 
 export const NAV = [
   { to: '/', label: 'Today', icon: 'today', end: true },
@@ -29,7 +29,7 @@ export default function Layout() {
       {/* Sidebar (desktop) */}
       <aside className="no-print sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200/70 px-4 py-7 dark:border-slate-800 md:flex">
         <NavLink to="/" className="mb-10 flex items-center gap-2.5 px-3">
-          <img src={LOGO} alt="" className="h-7 w-7" />
+          <Logo className="h-7 w-7" />
           <span className="font-display text-[1.35rem] tracking-tight text-slate-900 dark:text-white">Derm Path</span>
         </NavLink>
         <nav className="flex flex-1 flex-col gap-0.5">
@@ -61,7 +61,7 @@ export default function Layout() {
       {/* Top bar (mobile) */}
       <header className="no-print sticky top-0 z-30 flex items-center justify-between bg-slate-50/85 px-5 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl dark:bg-slate-950/85 md:hidden">
         <NavLink to="/" className="flex items-center gap-2">
-          <img src={LOGO} alt="" className="h-6 w-6" />
+          <Logo className="h-6 w-6" />
           <span className="font-display text-lg tracking-tight text-slate-900 dark:text-white">Derm Path</span>
         </NavLink>
         <button className="btn-ghost h-9 w-9 p-0 text-slate-500" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme">
