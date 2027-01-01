@@ -25,6 +25,20 @@ const BATCH_BYTES = 2_500_000; // plaintext per upload (compressed + encrypted i
 const COMPACT_AFTER = 40; // change files before making a snapshot
 const LATE_WINDOW = 120_000; // re-check change files this much older than our cursor (server clock skew / slow writes)
 const TOMBSTONE_DAYS = 90;
+/**
+ * Raise when a newer app version may have skipped records an older one couldn't read
+ * (e.g. new tables). Each device then re-reads every synced file once.
+ * 2: research workspace tables.
+ */
+export const SYNC_SCHEMA = 2;
+const known = (t: string) => (SYNC_TABLES as readonly string[]).includes(t);
+
+/** Thrown when synced data needs a newer version of the app: nothing is marked done and nothing is tidied away. */
+export class NeedsReloadError extends Error {
+  constructor() {
+    super('Another device saved data this copy of Derm Path can’t read yet. Reload the app to get the latest version; nothing has been lost.');
+  }
+}
 
 interface DeviceSync {
   id: 'sync';
@@ -35,6 +49,8 @@ interface DeviceSync {
   cursorTs?: number; // newest change file applied
   applied: string[]; // recent change-file keys already applied (or written by us)
   snapId?: string;
+  /** SYNC_SCHEMA this device last synced with */
+  schema?: number;
   lastSync?: string;
   lastError?: string;
 }
@@ -194,10 +210,15 @@ function remapFileIds(table: string, row: Row, map: Map<string, string>): Row {
 // apply incoming records
 // ---------------------------------------------------------------------------
 
-async function applyRecords(recs: Rec[], inMap: Map<string, string>): Promise<number> {
+/** Applies what it can; `unknown` is true when some records belong to tables this version doesn't have. */
+async function applyRecords(recs: Rec[], inMap: Map<string, string>): Promise<{ applied: number; unknown: boolean }> {
   let applied = 0;
+  let unknown = false;
   const byTable = new Map<string, Rec[]>();
-  for (const r of recs) if ((SYNC_TABLES as readonly string[]).includes(r.t)) byTable.set(r.t, [...(byTable.get(r.t) ?? []), r]);
+  for (const r of recs) {
+    if (known(r.t)) byTable.set(r.t, [...(byTable.get(r.t) ?? []), r]);
+    else unknown = true;
+  }
   for (const [t, list] of byTable) {
     const table = db.table(t);
     // newest version per key wins within this batch
@@ -233,7 +254,7 @@ async function applyRecords(recs: Rec[], inMap: Map<string, string>): Promise<nu
       if (newHashes.length) await db.syncHashes.bulkPut(newHashes);
     });
   }
-  return applied;
+  return { applied, unknown };
 }
 
 // ---------------------------------------------------------------------------
@@ -263,6 +284,8 @@ async function scanLocal(outMap: Map<string, string>) {
   const expired: string[] = [];
   for (const [id, h] of hashes) {
     if (seen.has(id)) continue;
+    // a table this version doesn't know (written by a newer version): never treat its rows as deleted
+    if (!known(id.slice(0, id.indexOf(':')))) continue;
     if (h.hash === 'DEL') {
       if (h.at < cutoff) expired.push(id);
       continue;
@@ -309,7 +332,15 @@ export function syncNow(): Promise<void> {
     if (!st) return;
     emit({ running: true, message: 'Syncing…' });
     try {
+      // once after an upgrade: read every synced file again, so records an older version skipped arrive now
+      if ((st.schema ?? 1) < SYNC_SCHEMA) {
+        st.applied = [];
+        st.cursorTs = undefined;
+        st.snapId = undefined;
+        st.schema = SYNC_SCHEMA;
+      }
       const { out, inn } = await pdfIdMaps();
+      let blocked = false;
 
       // ---- pull ----
       const { keys } = (await (await api(st, 'list')).json()) as { keys: string[] };
@@ -325,19 +356,25 @@ export function syncNow(): Promise<void> {
         for (const [i, key] of parts.entries()) {
           emit({ message: `Downloading snapshot ${i + 1}/${parts.length}…` });
           const recs = await open<Rec[]>(st.aes, await (await api(st, 'get', { params: { key } })).text());
-          await applyRecords(recs, inn);
+          if ((await applyRecords(recs, inn)).unknown) blocked = true;
         }
-        st.snapId = latestSnap;
-        cursorTs = Math.max(cursorTs, tsOf(latestSnap) - LATE_WINDOW);
+        if (!blocked) {
+          st.snapId = latestSnap;
+          cursorTs = Math.max(cursorTs, tsOf(latestSnap) - LATE_WINDOW);
+        }
       }
       const logs = keys.filter((k) => k.startsWith('log/')).sort();
       const fresh = logs.filter((k) => tsOf(k.slice(4)) >= cursorTs - LATE_WINDOW && !applied.has(k));
       for (const [i, key] of fresh.entries()) {
         emit({ message: `Downloading changes ${i + 1}/${fresh.length}…` });
         const recs = await open<Rec[]>(st.aes, await (await api(st, 'get', { params: { key } })).text());
-        await applyRecords(recs, inn);
+        if ((await applyRecords(recs, inn)).unknown) {
+          // leave it unread, so the updated app applies it in full
+          blocked = true;
+          continue;
+        }
         applied.add(key);
-        cursorTs = Math.max(cursorTs, tsOf(key.slice(4)));
+        if (!blocked) cursorTs = Math.max(cursorTs, tsOf(key.slice(4)));
       }
 
       // ---- push ----
@@ -353,8 +390,8 @@ export function syncNow(): Promise<void> {
         await db.syncHashes.bulkPut(group.map((r) => hashById.get(`${r.t}:${r.k}`)!));
       }
 
-      // ---- compact ----
-      if (logs.length > COMPACT_AFTER) {
+      // ---- compact ---- (never while there is data this version can't read: the snapshot would leave it out)
+      if (!blocked && logs.length > COMPACT_AFTER) {
         emit({ message: 'Tidying up…' });
         const foldable = logs.filter((k) => applied.has(k));
         const all: Rec[] = [];
@@ -391,6 +428,13 @@ export function syncNow(): Promise<void> {
       st.cursorTs = cursorTs;
       st.lastSync = new Date().toISOString();
       st.lastError = undefined;
+      if (blocked) {
+        st.lastError = new NeedsReloadError().message;
+        await saveState(st);
+        emit({ running: false, message: undefined, lastSync: st.lastSync, lastError: st.lastError, enabled: true, user: st.user });
+        window.dispatchEvent(new CustomEvent('dermpath-needs-reload'));
+        return;
+      }
       await saveState(st);
       emit({ running: false, message: undefined, lastSync: st.lastSync, lastError: undefined, enabled: true, user: st.user });
     } catch (e) {
@@ -445,7 +489,7 @@ export async function enableSync(user: string, passphrase: string, mode: 'first'
       for (const t of SYNC_TABLES) await db.table(t).clear();
     });
   }
-  await saveState({ id: 'sync', user: normalizeUser(user), aes: keys.aes, vault: keys.vault, auth: keys.auth, applied: [] });
+  await saveState({ id: 'sync', user: normalizeUser(user), aes: keys.aes, vault: keys.vault, auth: keys.auth, applied: [], schema: SYNC_SCHEMA });
   emit({ enabled: true, user: normalizeUser(user) });
   await syncNow();
   return { status: 'ok' };
@@ -485,6 +529,17 @@ export function startAutoSync() {
   window.addEventListener('online', tick);
 }
 
+/** Records this device made itself (seeded syllabus and templates don't count). Any of these → merge, never replace. */
+export const OWN_WORK_TABLES = [
+  'questions', 'essays', 'attempts', 'terms', 'protocols', 'protocolTasks', 'clubEntries', 'conferences', 'cvProjects',
+  'researchProjects', 'researchPapers', 'researchSearches', 'researchSections', 'researchVariables', 'researchOutputs', 'researchChecks',
+] as const;
+export async function ownWorkCount(): Promise<number> {
+  let n = 0;
+  for (const t of OWN_WORK_TABLES) if (known(t)) n += await db.table(t).count();
+  return n;
+}
+
 /**
  * Inside Claude: sync turns itself on — your Claude account is the "username",
  * so there's nothing to type. The first device uploads; others pick up the synced copy.
@@ -500,7 +555,7 @@ export async function autoEnableInClaude(): Promise<void> {
     const r = await enableSync(user, pass, 'first');
     if (r.status !== 'exists') return;
     // already synced from another device: use that copy, or combine if this device has its own work
-    const own = (await db.questions.count()) + (await db.essays.count()) + (await db.attempts.count()) + (await db.terms.count());
+    const own = await ownWorkCount();
     await enableSync(user, pass, own > 0 ? 'join-merge' : 'join-replace');
   } catch (e) {
     emit({ lastError: e instanceof Error ? e.message : 'Sync couldn’t start.' });

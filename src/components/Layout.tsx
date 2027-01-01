@@ -7,6 +7,7 @@ import { cx } from '../lib/utils';
 import { ToastHost } from './Toast';
 import SafariNotice from './SafariNotice';
 import UpdateBanner from './UpdateBanner';
+import ReloadBanner from './ReloadBanner';
 import MovedBanner from './MovedBanner';
 import CommentTool from './CommentTool';
 import TermPicker from './TermPicker';
@@ -71,6 +72,7 @@ export default function Layout() {
 
       <main className="min-w-0 flex-1 px-5 pb-[calc(7rem+var(--badge-h))] pt-3 sm:px-8 md:pb-[calc(3rem+var(--badge-h))] md:pt-10 lg:px-14">
         <div className="mx-auto max-w-5xl">
+          <ReloadBanner />
           {!IN_ARTIFACT && (
             <>
               <MovedBanner />

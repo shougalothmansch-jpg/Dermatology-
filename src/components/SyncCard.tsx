@@ -20,6 +20,11 @@ export default function SyncCard() {
   const [confirmErase, setConfirmErase] = useState(false);
   const [github, setGithubOn] = useState(false);
 
+  // a device with its own work (research included) defaults to combining, never replacing
+  useEffect(() => {
+    void import('../lib/sync/engine').then((m) => m.ownWorkCount()).then((n) => n > 0 && setJoinMode('join-merge'));
+  }, []);
+
   useEffect(() => {
     const load = () => import('../lib/github').then((m) => m.getGithub()).then((c) => setGithubOn(!!c?.dataRepo));
     void load();
