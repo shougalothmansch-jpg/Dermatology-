@@ -13,6 +13,40 @@ async function askClaude<T>(prompt: string, schema: object, tier: 'default' | 'c
   }
 }
 
+/**
+ * Inside Claude: a plain-text answer (research prompts). Uses the viewer's own Claude
+ * plan; called only when they tap "Ask Claude here". Errors carry any partial text,
+ * so nothing they asked for is lost.
+ */
+export class AskClaudeError extends Error {
+  constructor(
+    message: string,
+    public code: string,
+    public partial = '',
+  ) {
+    super(message);
+  }
+}
+export async function askClaudeText(prompt: string, opts: { onText?: (text: string) => void; signal?: AbortSignal } = {}): Promise<string> {
+  const sample = cap('sample');
+  if (!sample) throw new AskClaudeError('Asking Claude isn’t available in this view. Use Copy prompt instead.', 'unavailable');
+  try {
+    const r = (await sample(prompt, { modelTier: 'default', cache: false, signal: opts.signal, onText: opts.onText ? ({ text }: { text: string }) => opts.onText!(text) : undefined })) as { text: string; truncated?: boolean };
+    return r.truncated ? `${r.text}\n\n[The answer was cut off here.]` : r.text;
+  } catch (e) {
+    const err = e as { code?: string; text?: string; name?: string };
+    if (err?.name === 'AbortError') throw new AskClaudeError('Stopped.', 'aborted', err.text ?? '');
+    const code = err?.code ?? 'error';
+    const msg =
+      code === 'rate_limited'
+        ? 'Claude is busy or your usage limit was reached. Wait a while, or use Copy prompt with another tool.'
+        : code === 'not_granted'
+          ? 'Asking Claude was declined for this app. You can still use Copy prompt.'
+          : 'Claude couldn’t answer this time. Your text is safe; try again or use Copy prompt.';
+    throw new AskClaudeError(msg, code, err?.text ?? '');
+  }
+}
+
 /** Whether question drafting can run here: inside Claude it always can (no key needed). */
 export const aiBuiltIn = () => IN_ARTIFACT && !!cap('sample');
 
