@@ -9,6 +9,7 @@ import ClubPage from './pages/club/ClubPage';
 import ConferencesPage from './pages/Conferences';
 import ResearchPage from './pages/research/ResearchPage';
 import ProtocolEditor from './pages/research/ProtocolEditor';
+import ManuscriptPage from './pages/research/Manuscript';
 import ProtocolPrint from './pages/research/ProtocolPrint';
 import Settings from './pages/Settings';
 import Reader from './pages/study/Reader';
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="conferences" element={<ConferencesPage />} />
         <Route path="research" element={<ResearchPage />} />
         <Route path="research/:id" element={<ProtocolEditor />} />
+        <Route path="research/:id/manuscript" element={<ManuscriptPage />} />
         <Route path="terms" element={<StudyRedirect />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

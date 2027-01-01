@@ -281,10 +281,28 @@ export interface ClubEntry {
 
 // ---------- Research ----------
 
+export interface ManuscriptSection {
+  id: string;
+  title: string;
+  html: string;
+  words: number;
+}
+
+/** The writing space that goes with a research project. */
+export interface Manuscript {
+  topic: string;
+  brainstorm: string;
+  searches: { id: string; database: string; string: string; date?: string; hits?: string }[];
+  pico: { p: string; i: string; c: string; o: string; s: string };
+  skeleton: string;
+  sections: ManuscriptSection[];
+}
+
 export interface Protocol {
   id: string; // PRS-YYYY-NNN
   name: string;
   fields: Record<string, string>;
+  manuscript?: Manuscript;
   createdAt: string;
   updatedAt: string;
 }

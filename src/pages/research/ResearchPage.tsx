@@ -87,7 +87,8 @@ export default function ResearchPage() {
                     <span className="w-9 text-right text-xs tabular-nums">{c}%</span>
                   </div>
                   <div className="flex gap-1">
-                    <Link to={`/research/${p.id}`} className="btn-secondary btn-sm">Open</Link>
+                    <Link to={`/research/${p.id}/manuscript`} className="btn-secondary btn-sm">Manuscript</Link>
+                    <Link to={`/research/${p.id}`} className="btn-secondary btn-sm">Protocol</Link>
                     <button className="btn-ghost btn-sm" onClick={() => setDialog({ kind: 'duplicate', p })}>Duplicate</button>
                     <button className="btn-ghost btn-sm" onClick={() => setDialog({ kind: 'rename', p })}>Rename</button>
                     <button className="btn-ghost btn-sm text-rose-600" onClick={() => setDeleting(p)}>Delete</button>

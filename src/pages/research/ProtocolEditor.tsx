@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { Protocol } from '../../db/types';
 import { Card, Empty, ProgressBar, SaveStatus } from '../../components/ui';
+import { ProjectTabs } from './Manuscript';
 import { toast } from '../../components/Toast';
 import { completionPct, PROSPERO_TEMPLATE, protocolToMarkdown, type ProsperoField } from '../../lib/prospero';
 import { cx, downloadFile, formatDateTime, nowIso, slugify } from '../../lib/utils';
@@ -148,7 +149,7 @@ export default function ProtocolEditor() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Link to="/research" className="btn-ghost">← Protocols</Link>
+        <Link to="/research" className="btn-ghost">← Research</Link>
         <span className="font-mono text-sm font-semibold text-brand-700 dark:text-brand-300">{draft.id}</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <SaveStatus state={state} />
@@ -166,6 +167,7 @@ export default function ProtocolEditor() {
           </Link>
         </div>
       </div>
+      <ProjectTabs id={draft.id} active="protocol" />
 
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-5">
