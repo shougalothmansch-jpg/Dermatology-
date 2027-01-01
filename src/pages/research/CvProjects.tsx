@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { createProtocol } from '../../lib/protocols';
 import { db, getMeta, setMeta } from '../../db/db';
 import type { CvProject, CvStatus, CvType } from '../../db/types';
 import { ConfirmDialog, Empty, Field, Modal } from '../../components/ui';
@@ -160,6 +162,12 @@ export default function CvProjects() {
                 <div className="mt-2 font-display text-lg leading-snug text-slate-900 dark:text-white">{p.title}</div>
                 <div className="muted mt-0.5 text-sm">{[p.role, p.venue, p.year].filter(Boolean).join(' · ')}</div>
               </button>
+              {p.protocolId && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link to={`/research/${p.protocolId}/manuscript`} className="btn-secondary btn-sm">Manuscript</Link>
+                  <Link to={`/research/${p.protocolId}`} className="btn-ghost btn-sm">PROSPERO protocol</Link>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -175,6 +183,16 @@ function ProjectEditor({ project, onClose }: { project: CvProject | null; onClos
   const [p, setP] = useState<CvProject>(project ?? { id: uid(), title: '', type: 'Original article', status: 'In progress', inCv: true, show: defaultShow(), createdAt: nowIso(), updatedAt: nowIso() });
   const [confirmDel, setConfirmDel] = useState(false);
   const protocols = useLiveQuery(() => db.protocols.toArray(), []);
+  const navigate = useNavigate();
+  const saveAndGo = async (protocolId: string, page: 'manuscript' | 'protocol') => {
+    await db.cvProjects.put({ ...p, protocolId, title: p.title.trim() || 'Untitled project', updatedAt: nowIso() });
+    navigate(page === 'manuscript' ? `/research/${protocolId}/manuscript` : `/research/${protocolId}`);
+  };
+  const startManuscript = async () => {
+    const pr = await createProtocol(p.title, { title: p.title.trim() });
+    toast('Manuscript page created');
+    await saveAndGo(pr.id, 'manuscript');
+  };
   const myName = useLiveQuery(() => getMeta<string>('cvName', ''), []) ?? '';
   const set = <K extends keyof CvProject>(k: K, v: CvProject[K]) => setP((x) => ({ ...x, [k]: v === '' ? undefined : v }));
   const toggle = (k: string) => setP((x) => ({ ...x, show: { ...defaultShow(), ...x.show, [k]: !(x.show?.[k] ?? DETAILS.find((d) => d.key === k)?.def) } }));
@@ -273,14 +291,26 @@ function ProjectEditor({ project, onClose }: { project: CvProject | null; onClos
           </ul>
         </div>
 
-        {protocols && protocols.length > 0 && (
-          <Field label="Linked protocol (optional)">
-            <select className="input" value={p.protocolId ?? ''} onChange={(e) => set('protocolId', e.target.value)}>
-              <option value="">—</option>
-              {protocols.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+          <div className="label mb-1">Manuscript and protocol</div>
+          <p className="muted mb-3 text-xs">Link this project to its writing space (topic, search strings, PICO, skeleton, draft) and PROSPERO protocol.</p>
+          {protocols && protocols.length > 0 && (
+            <select className="input mb-3" aria-label="Linked manuscript" value={p.protocolId ?? ''} onChange={(e) => set('protocolId', e.target.value)}>
+              <option value="">Not linked</option>
+              {protocols.map((x) => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}
             </select>
-          </Field>
-        )}
+          )}
+          <div className="flex flex-wrap gap-2">
+            {p.protocolId ? (
+              <>
+                <button className="btn-secondary btn-sm" onClick={() => saveAndGo(p.protocolId!, 'manuscript')}>Open manuscript</button>
+                <button className="btn-ghost btn-sm" onClick={() => saveAndGo(p.protocolId!, 'protocol')}>Open protocol</button>
+              </>
+            ) : (
+              <button className="btn-secondary btn-sm" disabled={!p.title.trim()} onClick={startManuscript}>+ Start a manuscript page</button>
+            )}
+          </div>
+        </div>
         <Field label="Private notes" hint="Not shown on the CV.">
           <textarea className="input min-h-[70px]" value={p.notes ?? ''} onChange={(e) => set('notes', e.target.value)} placeholder="Reviewer comments, next steps, co-author emails…" />
         </Field>

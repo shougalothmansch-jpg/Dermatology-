@@ -59,6 +59,7 @@ const NAV = [
 export default function ManuscriptPage() {
   const { id = '' } = useParams();
   const stored = useLiveQuery(() => db.protocols.get(id).then((p) => p ?? null), [id]);
+  const cvItem = useLiveQuery(() => db.cvProjects.filter((c) => c.protocolId === id).first(), [id]);
   const [m, setM] = useState<Manuscript | null>(null);
   const [state, setState] = useState<'saved' | 'saving' | 'dirty'>('saved');
   const [removing, setRemoving] = useState<ManuscriptSection | null>(null);
@@ -145,7 +146,15 @@ export default function ManuscriptPage() {
       </div>
       <ProjectTabs id={stored.id} active="manuscript" />
       <h1 className="h1 mb-1 text-3xl">{stored.name}</h1>
-      <p className="muted mb-6 text-sm">{totalWords.toLocaleString()} words drafted · autosaves as you type</p>
+      <p className="muted mb-6 text-sm">
+        {totalWords.toLocaleString()} words drafted · autosaves as you type
+        {cvItem && (
+          <>
+            {' · '}
+            <Link to="/research?tab=cv" className="text-brand-600 underline-offset-2 hover:underline dark:text-brand-400">On your CV: {cvItem.status}</Link>
+          </>
+        )}
+      </p>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_220px]">
         <div className="min-w-0 space-y-5">
