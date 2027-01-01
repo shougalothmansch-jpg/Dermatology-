@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
+import { useAutosave } from '../../lib/useAutosave';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useParams } from 'react-router-dom';
 import { db } from '../../db/db';
@@ -7,120 +8,20 @@ import { Card, Empty, ProgressBar, SaveStatus } from '../../components/ui';
 import { ProjectTabs } from './Manuscript';
 import { toast } from '../../components/Toast';
 import { completionPct, PROSPERO_TEMPLATE, protocolToMarkdown, type ProsperoField } from '../../lib/prospero';
-import { cx, downloadFile, formatDateTime, nowIso, slugify } from '../../lib/utils';
+import { cx, downloadFile, formatDateTime, slugify } from '../../lib/utils';
 import TaskTracker from './TaskTracker';
 
 export default function ProtocolEditor() {
   const { id = '' } = useParams();
   const stored = useLiveQuery(() => db.protocols.get(id).then((p) => p ?? null), [id]);
-  const [draft, setDraft] = useState<Protocol | null>(null);
-  const [state, setState] = useState<'saved' | 'saving' | 'dirty'>('saved');
-  const timer = useRef<number>();
-  const latest = useRef<Protocol | null>(null);
-  const dirty = useRef(false);
-
-  const draftKey = `dermpath.protocolDraft.${id}`;
-
-  useEffect(() => {
-    if (stored && (!draft || draft.id !== stored.id)) {
-      let initial = stored;
-      // recover edits saved to the device when the app closed before they reached the database
-      try {
-        const raw = localStorage.getItem(draftKey);
-        const rescue = raw ? (JSON.parse(raw) as { name: string; fields: Record<string, string>; at: number }) : null;
-        if (rescue && rescue.at > Date.parse(stored.updatedAt)) {
-          initial = { ...stored, name: rescue.name, fields: rescue.fields };
-          dirty.current = true;
-          timer.current = window.setTimeout(() => void persistRef.current(), 0);
-        } else if (raw) localStorage.removeItem(draftKey);
-      } catch {
-        /* storage unavailable */
-      }
-      setDraft(initial);
-      latest.current = initial;
-    }
-  }, [stored, draft, draftKey]);
-
-  const persist = useCallback(async () => {
-    window.clearTimeout(timer.current);
-    const p = latest.current;
-    if (!p) return;
-    dirty.current = false;
-    setState('saving');
-    const updatedAt = nowIso();
-    await db.protocols.update(p.id, { name: p.name, fields: p.fields, updatedAt });
-    // keep any edits made while saving; just record the new timestamp
-    if (latest.current) latest.current = { ...latest.current, updatedAt };
-    setDraft((d) => (d ? { ...d, updatedAt } : d));
-    if (dirty.current) setState('dirty');
-    else {
-      setState('saved');
-      try {
-        localStorage.removeItem(draftKey);
-      } catch {
-        /* ignore */
-      }
-    }
-  }, [draftKey]);
-  const persistRef = useRef(persist);
-  persistRef.current = persist;
-
-  /** Writes the latest edits to localStorage synchronously — survives the app being closed mid-save. */
-  const rescueToDevice = useCallback(() => {
-    const p = latest.current;
-    if (!p || !dirty.current) return;
-    try {
-      localStorage.setItem(draftKey, JSON.stringify({ name: p.name, fields: p.fields, at: Date.now() }));
-    } catch {
-      /* ignore */
-    }
-  }, [draftKey]);
-
-  const change = (patch: Partial<Protocol>) => {
-    const base = latest.current;
-    if (!base) return;
-    // compute from the latest edit synchronously, so quick successive edits never overwrite each other
-    const next = { ...base, ...patch };
-    latest.current = next;
-    setDraft(next);
-    dirty.current = true;
-    setState('dirty');
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(persist, 400);
-  };
-
-  const setField = (key: string, value: string) => {
-    if (!latest.current) return;
-    change({ fields: { ...latest.current.fields, [key]: value } });
-  };
-
-  // Save pending edits as soon as the app is hidden (switching apps, locking the
-  // phone, closing the tab) — more reliable on iPhone than waiting for unload —
-  // and when leaving this screen.
-  useEffect(() => {
-    const flush = () => {
-      if (dirty.current) {
-        rescueToDevice();
-        void persist();
-      }
-    };
-    const onHide = () => document.visibilityState === 'hidden' && flush();
-    const onUnload = (e: BeforeUnloadEvent) => {
-      if (dirty.current) {
-        flush();
-        e.preventDefault();
-      }
-    };
-    document.addEventListener('visibilitychange', onHide);
-    window.addEventListener('pagehide', flush);
-    window.addEventListener('beforeunload', onUnload);
-    return () => {
-      document.removeEventListener('visibilitychange', onHide);
-      window.removeEventListener('pagehide', flush);
-      window.removeEventListener('beforeunload', onUnload);
-      flush();
-    };
-  }, [persist, rescueToDevice]);
+  // autosave + crash rescue (shared with research projects); rescue key and format unchanged
+  const { value: draft, change, state, flush: persist } = useAutosave<Protocol>({
+    stored,
+    rescueKey: `dermpath.protocolDraft.${id}`,
+    pick: (p) => ({ name: p.name, fields: p.fields }),
+    save: (p, _changed, updatedAt) => db.protocols.update(p.id, { name: p.name, fields: p.fields, updatedAt }),
+  });
+  const setField = (key: string, value: string) => change((d) => ({ fields: { ...d.fields, [key]: value } }));
 
   // Ctrl/Cmd+S
   useEffect(() => {

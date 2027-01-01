@@ -338,3 +338,131 @@ export interface Term {
   createdAt: string;
   updatedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Research workspace: one record per item, so edits on two devices never collide.
+// ---------------------------------------------------------------------------
+
+export type ResearchFramework = 'PICO' | 'PECO' | 'PICOS';
+export type ResearchStatus = 'Active' | 'Paused' | 'Submitted' | 'Published' | 'Stopped';
+
+export interface ResearchProject {
+  id: string; // uid()
+  /** display only, RES-YYYY-NNN */
+  code: string;
+  title: string;
+  field?: string;
+  setting?: string;
+  role?: string;
+  experience?: string;
+  idea?: string;
+  /** false until the PubMed search (stage 2) is confirmed */
+  ideaValidated?: boolean;
+  question?: string;
+  aim?: string;
+  gap?: string;
+  design?: string;
+  stage: number; // 1–8
+  status: ResearchStatus;
+  framework: ResearchFramework;
+  pico: { p?: string; i?: string; c?: string; o?: string; o2?: string; s?: string };
+  flow?: string;
+  targetDate?: string;
+  nextAction?: string;
+  /** American spelling in prompts (British by default) */
+  american?: boolean;
+  screened?: number;
+  protocolId?: string;
+  conferenceId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ScreeningStatus = 'To screen' | 'Included' | 'Excluded' | 'Maybe';
+
+export interface ResearchPaper {
+  id: string;
+  projectId: string;
+  title: string;
+  authors?: string;
+  year?: string;
+  journal?: string;
+  pmid?: string;
+  doi?: string;
+  screening: ScreeningStatus;
+  isScaffold?: boolean;
+  readFullText?: boolean;
+  keyFinding?: string;
+  limitation?: string;
+  gapNoted?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResearchSearch {
+  id: string;
+  projectId: string;
+  kind: 'broad' | 'narrow';
+  string: string;
+  captures?: string;
+  misses?: string;
+  dateRun?: string;
+  results?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export type SectionStatus = 'Not started' | 'Drafting' | 'AI draft, unchecked' | 'Checked against my results' | 'Final';
+
+export interface ResearchSection {
+  id: string;
+  projectId: string;
+  name: string;
+  order: number;
+  wordTarget?: number;
+  outline?: string;
+  model?: string;
+  draft?: string;
+  status: SectionStatus;
+  /** ids of the "before Final" confirmations ticked */
+  checks: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResearchVariable {
+  id: string;
+  projectId: string;
+  name: string;
+  definition?: string;
+  type?: string;
+  units?: string;
+  outcome?: string;
+  order: number;
+  identifier?: boolean;
+  updatedAt: string;
+}
+
+export type OutputSource = 'Me' | 'Claude' | 'ChatGPT' | 'NotebookLM' | 'Other';
+
+export interface ResearchOutput {
+  id: string;
+  projectId: string;
+  stage: number;
+  title: string;
+  text: string;
+  source: OutputSource;
+  verified: boolean;
+  /** stage 1 ideas: short rationale, feasibility and whether it's the chosen one */
+  idea?: { rationale?: string; feasibility?: string; chosen?: boolean };
+  createdAt: string;
+}
+
+export interface ResearchCheck {
+  /** `${projectId}|${checkId}` — the same on every device, so two confirmations never duplicate */
+  id: string;
+  projectId: string;
+  checkId: string;
+  confirmedAt: string;
+  note?: string;
+}

@@ -17,7 +17,8 @@ import type {
   Section,
   Term,
   Textbook,
-  Topic, Conference, CvProject } from './types';
+  Topic, Conference, CvProject,
+  ResearchProject, ResearchPaper, ResearchSearch, ResearchSection, ResearchVariable, ResearchOutput, ResearchCheck } from './types';
 import {
   SEED_ACTIVITY_TYPES,
   SEED_CLUB_ROLES,
@@ -50,6 +51,13 @@ export class DermPathDB extends Dexie {
   terms!: Table<Term, string>;
   conferences!: Table<Conference, string>;
   cvProjects!: Table<CvProject, string>;
+  researchProjects!: Table<ResearchProject, string>;
+  researchPapers!: Table<ResearchPaper, string>;
+  researchSearches!: Table<ResearchSearch, string>;
+  researchSections!: Table<ResearchSection, string>;
+  researchVariables!: Table<ResearchVariable, string>;
+  researchOutputs!: Table<ResearchOutput, string>;
+  researchChecks!: Table<ResearchCheck, string>;
 
   constructor() {
     super('derm-path');
@@ -95,6 +103,16 @@ export class DermPathDB extends Dexie {
     this.version(8).stores({
       cvProjects: 'id, status, type, updatedAt',
     });
+    // v9: research workspace (v8 was taken by CV projects)
+    this.version(9).stores({
+      researchProjects: 'id, code, status, updatedAt',
+      researchPapers: 'id, projectId',
+      researchSearches: 'id, projectId',
+      researchSections: 'id, projectId',
+      researchVariables: 'id, projectId',
+      researchOutputs: 'id, projectId',
+      researchChecks: 'id, projectId',
+    });
     this.on('populate', (tx) => {
       const seed = buildSeed();
       tx.table('textbooks').bulkAdd(seed.textbooks);
@@ -124,7 +142,17 @@ export const TABLE_NAMES = [
   'terms',
   'conferences',
   'cvProjects',
+  'researchProjects',
+  'researchPapers',
+  'researchSearches',
+  'researchSections',
+  'researchVariables',
+  'researchOutputs',
+  'researchChecks',
 ] as const;
+
+/** Tables holding a research project's own records (deleted with the project). */
+export const RESEARCH_CHILD_TABLES = ['researchPapers', 'researchSearches', 'researchSections', 'researchVariables', 'researchOutputs', 'researchChecks'] as const;
 
 /** Large binary tables kept out of the JSON backup (PDFs and deck images). */
 export const BINARY_TABLES = ['pdfs', 'pdfChunks', 'pdfPages', 'media'] as const;
