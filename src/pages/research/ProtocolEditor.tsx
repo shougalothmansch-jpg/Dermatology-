@@ -50,7 +50,7 @@ export default function ProtocolEditor() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Link to="/research" className="btn-ghost">← Research</Link>
+        <Link to="/research?tab=protocols" className="btn-ghost">← Protocols</Link>
         <span className="font-mono text-sm font-semibold text-brand-700 dark:text-brand-300">{draft.id}</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <SaveStatus state={state} />

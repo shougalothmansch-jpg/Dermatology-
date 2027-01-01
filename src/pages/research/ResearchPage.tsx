@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import CvProjects from './CvProjects';
+import { MyPlan, ProjectsTab, RemindersTab } from './workspace/Home';
 import { db } from '../../db/db';
 import type { Protocol } from '../../db/types';
 import { Card, ConfirmDialog, Empty, Field, Modal, PageHeader, ProgressBar, Tabs } from '../../components/ui';
@@ -29,7 +30,16 @@ export default function ResearchPage() {
   const [showTemplate, setShowTemplate] = useState(false);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'cv' ? 'cv' : 'protocols';
+  const TABS = ['projects', 'plan', 'protocols', 'reminders', 'cv'] as const;
+  type Tab = (typeof TABS)[number];
+  const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'projects';
+  const SUBTITLE: Record<Tab, string> = {
+    projects: 'Carry a study from idea to finished draft, one stage at a time.',
+    plan: 'Your private plan: where you are, where you’re going, and what helps.',
+    protocols: 'Build PROSPERO-style systematic review protocols from a master template.',
+    reminders: 'Every safety warning and working habit, in one place.',
+    cv: 'Your papers, posters, talks and grants — and a ready-made CV list.',
+  };
 
   if (!protocols) return null;
 
@@ -37,7 +47,7 @@ export default function ResearchPage() {
     <div>
       <PageHeader
         title="Research"
-        subtitle={tab === 'cv' ? 'Your papers, posters, talks and grants — and a ready-made CV list.' : 'Build PROSPERO-style systematic review protocols from a master template.'}
+        subtitle={SUBTITLE[tab]}
         actions={
           tab === 'protocols' ? (
             <>
@@ -49,14 +59,23 @@ export default function ResearchPage() {
       />
       <Tabs
         tabs={[
+          { id: 'projects', label: 'Projects' },
+          { id: 'plan', label: 'My plan' },
           { id: 'protocols', label: 'Protocols' },
+          { id: 'reminders', label: 'Reminders' },
           { id: 'cv', label: 'CV projects' },
         ]}
         value={tab}
-        onChange={(t) => setParams(t === 'cv' ? { tab: 'cv' } : {}, { replace: true })}
+        onChange={(t) => setParams(t === 'projects' ? {} : { tab: t }, { replace: true })}
       />
       {tab === 'cv' ? (
         <CvProjects />
+      ) : tab === 'projects' ? (
+        <ProjectsTab />
+      ) : tab === 'plan' ? (
+        <MyPlan />
+      ) : tab === 'reminders' ? (
+        <RemindersTab />
       ) : (
       <>
 

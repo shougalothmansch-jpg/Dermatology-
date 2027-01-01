@@ -6,6 +6,7 @@ import DailyQuote, { useDisplayName } from '../components/DailyQuote';
 import { daysUntilDate, nextDeadline } from './Conferences';
 import { ProgressBar } from '../components/ui';
 import { completionPct } from '../lib/prospero';
+import { stageName } from '../lib/research';
 import { useDueCounts } from '../lib/queue';
 import { formatDate, pct } from '../lib/utils';
 import { useStudyData } from './study/useStudyData';
@@ -32,6 +33,7 @@ export default function Dashboard() {
   const lastBook = useLiveQuery(async () => (await db.pdfs.toArray()).filter((f) => f.readAt).sort((a, b) => (b.readAt! > a.readAt! ? 1 : -1))[0] ?? null, []);
   const protocols = useLiveQuery(() => db.protocols.orderBy('updatedAt').reverse().toArray(), []);
   const termCount = useLiveQuery(() => db.terms.count(), []);
+  const activeProject = useLiveQuery(() => db.researchProjects.orderBy('updatedAt').reverse().filter((p) => p.status === 'Active').first(), []);
   const conferences = useLiveQuery(() => db.conferences.toArray(), []);
   const week = useLiveQuery(() => db.attempts.where('date').aboveOrEqual(new Date(Date.now() - 7 * 86400000).toISOString()).toArray(), []);
 
@@ -112,6 +114,7 @@ export default function Dashboard() {
             if (n > 45) return null;
             return <Row to="/conferences" eyebrow="Conference deadline" title={d.c.name} meta={`${d.label} ${n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`}`} />;
           })()}
+          {activeProject && <Row to={`/research/p/${activeProject.id}?stage=${activeProject.stage}`} eyebrow="Research project" title={activeProject.title} meta={activeProject.nextAction?.trim() || `Stage ${activeProject.stage} of 8 · ${stageName(activeProject.stage)}`} />}
           {activeProtocol && <Row to={`/research/${activeProtocol.id}`} eyebrow="Research" title={activeProtocol.name} meta={`${completionPct(activeProtocol.fields)}% of the protocol written`} />}
         </div>
       </section>

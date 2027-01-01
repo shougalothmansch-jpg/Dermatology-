@@ -68,9 +68,12 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // runs when the dialog opens (not on every render), so focus and scroll stay put while you work in it
   useEffect(() => {
     if (!open) return;
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     document.addEventListener('keydown', h);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -79,7 +82,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       document.removeEventListener('keydown', h);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 p-0 backdrop-blur-[2px] pb-[var(--badge-h)] sm:items-center sm:p-4 sm:pb-[calc(1rem+var(--badge-h))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

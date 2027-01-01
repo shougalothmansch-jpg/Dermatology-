@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import { IN_ARTIFACT, loadCaps } from './lib/platform';
@@ -11,6 +11,7 @@ import ResearchPage from './pages/research/ResearchPage';
 import ProtocolEditor from './pages/research/ProtocolEditor';
 import ManuscriptPage from './pages/research/Manuscript';
 import ProtocolPrint from './pages/research/ProtocolPrint';
+const ProjectPage = lazy(() => import('./pages/research/ProjectPage'));
 import Settings from './pages/Settings';
 import Reader from './pages/study/Reader';
 
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="research" element={<ResearchPage />} />
         <Route path="research/:id" element={<ProtocolEditor />} />
         <Route path="research/:id/manuscript" element={<ManuscriptPage />} />
+        <Route path="research/p/:projectId" element={<Suspense fallback={null}><ProjectPage /></Suspense>} />
         <Route path="terms" element={<StudyRedirect />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />

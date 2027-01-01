@@ -367,6 +367,8 @@ export interface ResearchProject {
   framework: ResearchFramework;
   pico: { p?: string; i?: string; c?: string; o?: string; o2?: string; s?: string };
   flow?: string;
+  /** stage 7: aggregated, anonymised figures only */
+  summary?: string;
   targetDate?: string;
   nextAction?: string;
   /** American spelling in prompts (British by default) */
