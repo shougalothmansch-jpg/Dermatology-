@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import CvProjects from './CvProjects';
 import { db } from '../../db/db';
 import type { Protocol } from '../../db/types';
-import { Card, ConfirmDialog, Empty, Field, Modal, PageHeader, ProgressBar } from '../../components/ui';
+import { Card, ConfirmDialog, Empty, Field, Modal, PageHeader, ProgressBar, Tabs } from '../../components/ui';
 import { toast } from '../../components/Toast';
 import { completionPct, PROSPERO_TEMPLATE } from '../../lib/prospero';
 import { createProtocol, deleteProtocol, duplicateProtocol } from '../../lib/protocols';
@@ -27,6 +28,8 @@ export default function ResearchPage() {
   const [deleting, setDeleting] = useState<Protocol | null>(null);
   const [showTemplate, setShowTemplate] = useState(false);
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'cv' ? 'cv' : 'protocols';
 
   if (!protocols) return null;
 
@@ -34,14 +37,28 @@ export default function ResearchPage() {
     <div>
       <PageHeader
         title="Research"
-        subtitle="Build PROSPERO-style systematic review protocols from a master template."
+        subtitle={tab === 'cv' ? 'Your papers, posters, talks and grants — and a ready-made CV list.' : 'Build PROSPERO-style systematic review protocols from a master template.'}
         actions={
-          <>
-            <button className="btn-secondary" onClick={() => setShowTemplate(true)}>View master template</button>
-            <button className="btn-primary" onClick={() => setDialog({ kind: 'new' })}>+ New protocol from template</button>
-          </>
+          tab === 'protocols' ? (
+            <>
+              <button className="btn-secondary" onClick={() => setShowTemplate(true)}>View master template</button>
+              <button className="btn-primary" onClick={() => setDialog({ kind: 'new' })}>+ New protocol from template</button>
+            </>
+          ) : undefined
         }
       />
+      <Tabs
+        tabs={[
+          { id: 'protocols', label: 'Protocols' },
+          { id: 'cv', label: 'CV projects' },
+        ]}
+        value={tab}
+        onChange={(t) => setParams(t === 'cv' ? { tab: 'cv' } : {}, { replace: true })}
+      />
+      {tab === 'cv' ? (
+        <CvProjects />
+      ) : (
+      <>
 
       {protocols.length === 0 ? (
         <Empty title="No protocols yet">Create a copy of the master PROSPERO template to start drafting your first systematic review.</Empty>
@@ -130,6 +147,8 @@ export default function ResearchPage() {
           </div>
         ))}
       </Modal>
+      </>
+      )}
     </div>
   );
 }

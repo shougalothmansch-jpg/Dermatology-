@@ -17,7 +17,7 @@ import type {
   Section,
   Term,
   Textbook,
-  Topic, Conference } from './types';
+  Topic, Conference, CvProject } from './types';
 import {
   SEED_ACTIVITY_TYPES,
   SEED_CLUB_ROLES,
@@ -49,6 +49,7 @@ export class DermPathDB extends Dexie {
   media!: Table<MediaFile, string>;
   terms!: Table<Term, string>;
   conferences!: Table<Conference, string>;
+  cvProjects!: Table<CvProject, string>;
 
   constructor() {
     super('derm-path');
@@ -91,6 +92,9 @@ export class DermPathDB extends Dexie {
     this.version(7).stores({
       conferences: 'id, startDate, status',
     });
+    this.version(8).stores({
+      cvProjects: 'id, status, type, updatedAt',
+    });
     this.on('populate', (tx) => {
       const seed = buildSeed();
       tx.table('textbooks').bulkAdd(seed.textbooks);
@@ -119,6 +123,7 @@ export const TABLE_NAMES = [
   'ankiNotetypes',
   'terms',
   'conferences',
+  'cvProjects',
 ] as const;
 
 /** Large binary tables kept out of the JSON backup (PDFs and deck images). */

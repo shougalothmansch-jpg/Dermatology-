@@ -194,6 +194,40 @@ export interface Conference {
   updatedAt: string;
 }
 
+export type CvStatus = 'Idea' | 'In progress' | 'Submitted' | 'Under review' | 'Revisions' | 'Accepted' | 'Published' | 'Presented' | 'Rejected' | 'On hold';
+export type CvType = 'Original article' | 'Case report' | 'Review' | 'Systematic review' | 'Letter' | 'Book chapter' | 'Poster' | 'Oral presentation' | 'Quality improvement' | 'Grant' | 'Award' | 'Other';
+
+/** A research project or output, kept for your CV. `show` says which details go into the CV entry. */
+export interface CvProject {
+  id: string;
+  title: string;
+  type: CvType;
+  status: CvStatus;
+  authors?: string;
+  role?: string;
+  venue?: string; // journal or meeting
+  year?: string;
+  volume?: string;
+  pages?: string;
+  doi?: string;
+  pmid?: string;
+  url?: string;
+  submittedOn?: string;
+  publishedOn?: string;
+  supervisor?: string;
+  funding?: string;
+  award?: string;
+  impact?: string;
+  notes?: string;
+  protocolId?: string;
+  /** include this project in the CV at all */
+  inCv: boolean;
+  /** detail key → shown in the CV entry */
+  show: Record<string, boolean>;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PdfPageText {
   fileId: string;
   page: number;
