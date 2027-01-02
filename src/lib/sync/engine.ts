@@ -462,7 +462,7 @@ export type EnableResult = { status: 'ok' } | { status: 'exists' } | { status: '
  *  - 'join-replace': use the synced copy, replacing this device's study data
  *  - 'join-merge': combine this device's data with the synced copy
  */
-export async function enableSync(user: string, passphrase: string, mode: 'first' | 'join-replace' | 'join-merge'): Promise<EnableResult> {
+export async function enableSync(user: string, passphrase: string, mode: 'first' | 'join-replace' | 'join-merge', opts: { keepOwnWork?: boolean } = {}): Promise<EnableResult> {
   emit({ message: 'Securing your key… (a few seconds)' });
   const keys = await deriveKeys(user, passphrase);
   let res: Response;
@@ -486,6 +486,9 @@ export async function enableSync(user: string, passphrase: string, mode: 'first'
   await db.syncHashes.clear();
   if (mode === 'join-replace') {
     await db.transaction('rw', SYNC_TABLES.map((t) => db.table(t)), async () => {
+      // Automatic joins check again here, in the same transaction as the clear: anything made
+      // while the keys were being derived (a few seconds) turns this into a merge instead.
+      if (opts.keepOwnWork && (await ownWorkCount()) > 0) return;
       for (const t of SYNC_TABLES) await db.table(t).clear();
     });
   }
@@ -534,9 +537,12 @@ export const OWN_WORK_TABLES = [
   'questions', 'essays', 'attempts', 'terms', 'protocols', 'protocolTasks', 'clubEntries', 'conferences', 'cvProjects',
   'researchProjects', 'researchPapers', 'researchSearches', 'researchSections', 'researchVariables', 'researchOutputs', 'researchChecks',
 ] as const;
+/** Settings rows that hold your own writing (interview prep, your research plan). */
+const OWN_META = (k: string) => k.startsWith('interview:') || k === 'researchPlan';
 export async function ownWorkCount(): Promise<number> {
   let n = 0;
   for (const t of OWN_WORK_TABLES) if (known(t)) n += await db.table(t).count();
+  n += await db.meta.filter((m) => OWN_META(String(m.key))).count();
   return n;
 }
 
@@ -556,7 +562,7 @@ export async function autoEnableInClaude(): Promise<void> {
     if (r.status !== 'exists') return;
     // already synced from another device: use that copy, or combine if this device has its own work
     const own = await ownWorkCount();
-    await enableSync(user, pass, own > 0 ? 'join-merge' : 'join-replace');
+    await enableSync(user, pass, own > 0 ? 'join-merge' : 'join-replace', { keepOwnWork: true });
   } catch (e) {
     emit({ lastError: e instanceof Error ? e.message : 'Sync couldn’t start.' });
   }
