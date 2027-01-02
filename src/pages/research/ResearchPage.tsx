@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import CvProjects from './CvProjects';
 import { MyPlan, ProjectsTab, RemindersTab } from './workspace/Home';
+import { InterviewTab } from './workspace/Interview';
 import { db } from '../../db/db';
 import type { Protocol } from '../../db/types';
 import { Card, ConfirmDialog, Empty, Field, Modal, PageHeader, ProgressBar, Tabs } from '../../components/ui';
@@ -30,7 +31,7 @@ export default function ResearchPage() {
   const [showTemplate, setShowTemplate] = useState(false);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const TABS = ['projects', 'plan', 'protocols', 'reminders', 'cv'] as const;
+  const TABS = ['projects', 'plan', 'protocols', 'reminders', 'cv', 'interview'] as const;
   type Tab = (typeof TABS)[number];
   const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'projects';
   const SUBTITLE: Record<Tab, string> = {
@@ -39,6 +40,7 @@ export default function ResearchPage() {
     protocols: 'Build PROSPERO-style systematic review protocols from a master template.',
     reminders: 'Every safety warning and working habit, in one place.',
     cv: 'Your papers, posters, talks and grants — and a ready-made CV list.',
+    interview: 'Know every project inside out before your residency interviews.',
   };
 
   if (!protocols) return null;
@@ -64,11 +66,14 @@ export default function ResearchPage() {
           { id: 'protocols', label: 'Protocols' },
           { id: 'reminders', label: 'Reminders' },
           { id: 'cv', label: 'CV projects' },
+          { id: 'interview', label: 'Interview prep' },
         ]}
         value={tab}
         onChange={(t) => setParams(t === 'projects' ? {} : { tab: t }, { replace: true })}
       />
-      {tab === 'cv' ? (
+      {tab === 'interview' ? (
+        <InterviewTab />
+      ) : tab === 'cv' ? (
         <CvProjects />
       ) : tab === 'projects' ? (
         <ProjectsTab />

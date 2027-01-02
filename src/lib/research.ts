@@ -71,16 +71,18 @@ export async function projectContents(projectId: string) {
     outputs: await count('researchOutputs'),
     checks: await count('researchChecks'),
     tasks: await db.protocolTasks.where('protocolId').equals(projectId).count(),
+    interview: Object.values(((await db.meta.get(`interview:${projectId}`))?.value as { answers?: Record<string, { a?: string }> } | undefined)?.answers ?? {}).filter((x) => x.a?.trim()).length,
   };
 }
 
 /** Deletes a project and all of its own records in one go. A linked PROSPERO protocol is never touched. */
 export async function deleteProject(projectId: string): Promise<void> {
-  const tables = [db.researchProjects, db.protocolTasks, ...RESEARCH_CHILD_TABLES.map((t) => db.table(t))];
+  const tables = [db.researchProjects, db.protocolTasks, db.meta, ...RESEARCH_CHILD_TABLES.map((t) => db.table(t))];
   await db.transaction('rw', tables, async () => {
     for (const t of RESEARCH_CHILD_TABLES) await db.table(t).where('projectId').equals(projectId).delete();
     // project tasks live in protocolTasks, keyed by the project's id
     await db.protocolTasks.where('protocolId').equals(projectId).delete();
+    await db.meta.delete(`interview:${projectId}`); // its interview prep
     await db.researchProjects.delete(projectId);
   });
 }

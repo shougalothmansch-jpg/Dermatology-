@@ -185,6 +185,7 @@ export default function ProjectPage() {
                     ['outputs', 'saved output or idea'],
                     ['checks', 'confirmed check'],
                     ['tasks', 'task'],
+                    ['interview', 'interview prep answer'],
                   ] as const
                 ).map(([k, w]) => (
                   <li key={k}>{deleting[k]} {w}{deleting[k] === 1 ? '' : 's'}</li>

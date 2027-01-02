@@ -325,10 +325,13 @@ function ProjectEditor({ project, onClose }: { project: CvProject | null; onClos
       <ConfirmDialog
         open={confirmDel}
         title="Delete project?"
-        message={<>Remove <b>{p.title}</b>?</>}
+        message={<>Remove <b>{p.title}</b>? Its interview prep answers are removed too.</>}
         onClose={() => setConfirmDel(false)}
         onConfirm={async () => {
-          await db.cvProjects.delete(p.id);
+          await db.transaction('rw', db.cvProjects, db.meta, async () => {
+            await db.cvProjects.delete(p.id);
+            await db.meta.delete(`interview:${p.id}`); // its interview prep
+          });
           toast('Project deleted');
           onClose();
         }}

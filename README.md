@@ -135,7 +135,7 @@ The app's code contains **no textbook text**. Any PDFs you add stay in your brow
 - **CV summary** lists total hours, roles held and number of events, with a one-click copy for applications. It respects your current filters.
 
 ### Research
-The Research page has five tabs: **Projects** (the default), **My plan**, **Protocols**, **Reminders** and **CV projects**.
+The Research page has six tabs: **Projects** (the default), **My plan**, **Protocols**, **Reminders**, **CV projects** and **Interview prep**.
 
 - **Projects:** each project (`RES-YYYY-NNN`) goes through eight stages, one on screen at a time:
   1. Brainstorm
@@ -155,6 +155,12 @@ The Research page has five tabs: **Projects** (the default), **My plan**, **Prot
 - **Project document:** Markdown in full and short versions. It starts with "Where I am up to" and never includes My plan.
 - **My plan:** private. Five questions, your next win, a short quiz to find your main constraint, protected time, a 6–12 month goal, and your standing rules for AI (British spelling by default).
 - **Reminders:** every safety, check and habit reminder, in the app's own words, with the source and page. Red reminders can't be hidden.
+- **Interview prep:** for every CV project and research project:
+  - **Know it cold:** a fact sheet (summary, question, design, numbers, main result, limitation, your role…), with suggestions filled in from the project.
+  - **Questions:** about 45 basic and in-depth interview questions (with extras for case reports, reviews and posters), each with what a strong answer covers. Write your own answers and add your own questions.
+  - **Practise:** one question at a time, least confident first, rated Not yet / Shaky / Confident.
+  - **Mock interview questions:** project-specific questions from Claude or another AI tool, from your fact sheet only and after the identifier scan.
+  - Saved per project in its own record, so editing the project never overwrites it. Save .md gives a printable prep sheet.
 - **Sync and backups:** projects sync and back up along with everything else. A device running an older version that receives research data it can't read keeps that data for later and asks you to reload; it never deletes it.
 
 #### Protocols
