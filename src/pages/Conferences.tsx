@@ -4,7 +4,7 @@ import { db } from '../db/db';
 import type { Conference, ConferenceRole, ConferenceStatus } from '../db/types';
 import { ConfirmDialog, Empty, Field, Modal, PageHeader, Tabs } from '../components/ui';
 import { toast } from '../components/Toast';
-import { cx, nowIso, uid } from '../lib/utils';
+import { copyText, cx, nowIso, uid } from '../lib/utils';
 
 const STATUSES: ConferenceStatus[] = ['Interested', 'Planning', 'Registered', 'Attended', 'Skipped'];
 const ROLES: ConferenceRole[] = ['Attendee', 'Poster', 'Oral presentation', 'Speaker', 'Organiser'];
@@ -163,6 +163,11 @@ function ConferenceCard({ c, onEdit }: { c: Conference; onEdit: () => void }) {
             Website
           </a>
         )}
+        {c.registrationId && (
+          <button type="button" className="inline-flex min-h-[28px] items-center gap-1 underline-offset-2 hover:underline" title="Copy registration ID" onClick={async () => toast((await copyText(c.registrationId!)) ? 'Registration ID copied' : 'Copy failed')}>
+            Registration ID: <span className="font-mono text-slate-700 dark:text-slate-200">{c.registrationId}</span>
+          </button>
+        )}
         {c.cmeHours ? <span>{c.cmeHours} CME hours</span> : null}
         {c.cost && <span>Cost: {c.cost}</span>}
       </div>
@@ -238,6 +243,9 @@ function ConferenceEditor({ conf, onClose }: { conf: Conference | null; onClose:
             </select>
           </Field>
         </div>
+        <Field label="Registration ID" hint="Your registration or confirmation number, to hand at check-in.">
+          <input className="input font-mono" autoComplete="off" value={c.registrationId ?? ''} onChange={(e) => set('registrationId', e.target.value)} placeholder="e.g. REG-2027-04815" />
+        </Field>
         <div>
           <div className="label mb-2">Deadlines</div>
           <div className="grid gap-3 sm:grid-cols-3">

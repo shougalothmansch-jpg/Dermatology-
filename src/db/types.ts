@@ -183,6 +183,8 @@ export interface Conference {
   abstractDeadline?: string;
   earlyBirdDeadline?: string;
   registrationDeadline?: string;
+  /** your registration or confirmation number */
+  registrationId?: string;
   /** what you're submitting or presenting */
   abstractTitle?: string;
   cmeHours?: number;
